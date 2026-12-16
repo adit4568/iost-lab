@@ -208,6 +208,10 @@ func TestLiveNode(t *testing.T) {
 		frame := liveFrame(uint32(chainID), SyncBlockResponse, nil, 0)
 		err := sendOnce(t, hh, pid, frame)
 		t.Logf("sent SyncBlockResponse payload=0 frame=%d B write_err=%v node_rss=%.1f MB", len(frame), err, rss0)
+	case "newblock":
+		frame := liveFrame(uint32(chainID), NewBlock, nil, 0)
+		err := sendOnce(t, hh, pid, frame)
+		t.Logf("sent NewBlock (gossip) payload=0 frame=%d B write_err=%v node_rss=%.1f MB", len(frame), err, rss0)
 	case "nilhead":
 		payload := []byte{0x0a, 0x00}
 		frame := liveFrame(uint32(chainID), SyncBlockResponse, payload, 0)
