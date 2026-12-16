@@ -164,6 +164,34 @@ func TestLiveNode(t *testing.T) {
 			t.Logf("iter=%d frame=%d B write_err=%v node_rss=%.1f MB (delta %.1f)",
 				i, len(frame), err, nodeRSS(), nodeRSS()-rss0)
 		}
+
+	case "fuzz":
+		types := []MessageType{NewBlock, NewBlockHash, NewBlockRequest, SyncBlockHashRequest, SyncBlockHashResponse, SyncBlockRequest, SyncHeight, PublishTx}
+		payloads := [][]byte{
+			nil,
+			{0x00},
+			{0x0a, 0x00},
+			{0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x01},
+			[]byte("not a protobuf at all, just text"),
+			func() []byte { b := make([]byte, 4096); for i := range b { b[i] = byte(i * 7) }; return b }(),
+			func() []byte { b := make([]byte, 1024*1024); for i := range b { b[i] = 0xff }; return b }(),
+		}
+		for _, mt := range types {
+			for pi, pl := range payloads {
+				if len(pl) > maxDataLength {
+					continue
+				}
+				frame := liveFrame(uint32(chainID), mt, pl, 0)
+				err := sendOnce(t, hh, pid, frame)
+				time.Sleep(400 * time.Millisecond)
+				st := nodeRSS()
+				alive := st > 0
+				t.Logf("type=%d(%s) payload=%d write_err=%v node_alive=%v rss=%.1f MB", int(mt), mt, len(pl), err, alive, st)
+				if !alive {
+					t.Fatalf("node died on type=%d payload_index=%d len=%d", int(mt), pi, len(pl))
+				}
+			}
+		}
 	case "emptyblock":
 		frame := liveFrame(uint32(chainID), SyncBlockResponse, nil, 0)
 		err := sendOnce(t, hh, pid, frame)

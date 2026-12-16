@@ -81,6 +81,8 @@ jobs:
         run: bash scripts/ci_debug_probe.sh 2>&1 | tee debug_probe.log
       - name: escalation probes
         run: bash scripts/ci_escalate.sh 2>&1 | tee escalate.log
+      - name: handler fuzz sweep
+        run: bash scripts/ci_fuzz.sh 2>&1 | tee fuzz.log
       - name: live node frame probes
         run: bash scripts/ci_live.sh 2>&1 | tee live.log
       - name: run PoC tests
@@ -101,6 +103,7 @@ jobs:
             debug_probe.log
             live.log
             escalate.log
+            fuzz.log
             poc_p2p.log
             poc_block.log
             logs/
