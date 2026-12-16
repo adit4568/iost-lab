@@ -90,6 +90,8 @@ jobs:
         run: bash scripts/ci_dos2.sh 2>&1 | tee dos2.log
       - name: log amplification (unauth setloglevel + chain activity)
         run: bash scripts/ci_dos3.sh 2>&1 | tee dos3.log
+      - name: debug loop survives client abort
+        run: bash scripts/ci_dos4.sh 2>&1 | tee dos4.log
       - name: probe debug server
         run: bash scripts/ci_debug_probe.sh 2>&1 | tee debug_probe.log
       - name: escalation probes
@@ -120,6 +122,7 @@ jobs:
             dos.log
             dos2.log
             dos3.log
+            dos4.log
             debug_probe.log
             live.log
             escalate.log
