@@ -75,6 +75,8 @@ jobs:
           echo "--- ports ---"; ss -ltnp | head -20
       - name: orphan block retention
         run: bash scripts/ci_orphan.sh 2>&1 | tee orphan.log
+      - name: abort 200 debug requests, then check availability
+        run: bash scripts/ci_dos5.sh 200 2>&1 | tee dos5.log
       - name: upload
         if: always()
         uses: actions/upload-artifact@v4
@@ -82,4 +84,5 @@ jobs:
           name: orphan-logs
           path: |
             orphan.log
+            dos5.log
             node.log
