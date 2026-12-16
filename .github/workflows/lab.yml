@@ -22,8 +22,9 @@ jobs:
           export CGO_ENABLED=1
           export CGO_CFLAGS="-I$PWD/vm/v8vm/v8/include/_linux_amd64"
           export CGO_LDFLAGS="-L$PWD/vm/v8vm/v8/libv8/_linux_amd64 -Wl,-rpath,$PWD/vm/v8vm/v8/libv8/_linux_amd64"
-          go build -o iserver ./cmd/iserver
-          ls -l iserver
+          mkdir -p bin
+          go build -o bin/iserver ./cmd/iserver
+          ls -l bin/iserver
       - name: boot local chain
         run: |
           mkdir -p logs storage p2p
@@ -70,8 +71,8 @@ jobs:
               level: info
               enable: true
           YML
-          (./iserver -f /tmp/iserver.yml > node.log 2>&1 &) ; sleep 40
-          echo "--- node.log tail ---"; tail -60 node.log
+          (./bin/iserver -f /tmp/iserver.yml > node.log 2>&1 &) ; sleep 45
+          echo "--- node.log tail ---"; tail -40 node.log
           echo "--- ports ---"; ss -ltnp | head -20
       - name: probe rpc gateway
         run: bash scripts/ci_probe.sh 2>&1 | tee probe.log
@@ -82,7 +83,7 @@ jobs:
           export CGO_ENABLED=1
           export CGO_CFLAGS="-I$PWD/vm/v8vm/v8/include/_linux_amd64"
           export CGO_LDFLAGS="-L$PWD/vm/v8vm/v8/libv8/_linux_amd64 -Wl,-rpath,$PWD/vm/v8vm/v8/libv8/_linux_amd64"
-          go test -count=1 ./p2p -run 'TestRoutingResponsePeerstoreGrowth|TestSnappyDecompressAmplification|TestSnappyDecompressReach' -v 2>&1 | tee poc_p2p.log | tail -60
+          go test -count=1 ./p2p -run 'TestRoutingResponsePeerstoreGrowth|TestSnappyDecompressAmplification|TestSnappyDecompressReach' -v 2>&1 | grep -E '^(=== RUN|--- (PASS|FAIL)|PASS|FAIL|ok|panic)|round=|peers_sent=|RSS|peerStore' | tail -60 > poc_p2p.log; cat poc_p2p.log
           go test -count=1 ./core/block -run 'TestEmptyBlockFrameAccepted|TestHandleBlockMalformedPanics' -v 2>&1 | tee poc_block.log | tail -40
       - name: upload logs
         if: always()
