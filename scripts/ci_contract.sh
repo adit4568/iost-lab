@@ -94,9 +94,10 @@ try "${IW[@]}" call token721.iost transfer '["labsym","admin","producer000","1"]
 node_state
 
 gas_dump() {
-  echo "gas.iost admin-gt:      $(curl -s -m 4 -X POST 127.0.0.1:30001/getContractStorage -d '{"id":"gas.iost","key":"admin-gt","byField":""}' | head -c 120)"
-  echo "gas.iost producer-gt:   $(curl -s -m 4 -X POST 127.0.0.1:30001/getContractStorage -d '{"id":"gas.iost","key":"producer000-gt","byField":""}' | head -c 120)"
-  echo "gp(admin->producer):    $(curl -s -m 4 -X POST 127.0.0.1:30001/getContractStorage -d '{"id":"gas.iost","key":"admin-gp","byField":"producer000"}' | head -c 120)"
+  echo "-- KV keys of gas.iost (first 100):"
+  curl -s -m 5 -X POST 127.0.0.1:30001/listContractStorage -d '{"id":"gas.iost","limit":100,"storageType":0}' | head -c 1200; echo
+  echo "-- MAP keys of gas.iost (first 100):"
+  curl -s -m 5 -X POST 127.0.0.1:30001/listContractStorage -d '{"id":"gas.iost","limit":100,"storageType":1}' | head -c 1200; echo
 }
 sep "gas state before"
 gas_dump
@@ -104,10 +105,13 @@ sep "pledge 10 to producer000"
 try "${IW[@]}" call gas.iost pledge '["admin","producer000","10.00000000"]' --account admin
 sep "gas state after pledge 10"
 gas_dump
-sep "unpledge 20 (more than the 10 pledged to producer000)"
-try "${IW[@]}" call gas.iost unpledge '["admin","producer000","20.00000000"]' --account admin
+sep "unpledge 20 (more than the 10 pledged to producer000) - full output"
+"${IW[@]}" call gas.iost unpledge '["admin","producer000","20.00000000"]' --account admin 2>&1 | grep -aE "statusCode|message|returns|funcName|content|SUCCESS|ERROR" | head -20
+sleep 3
 sep "gas state after over-unpledge"
 gas_dump
+sep "control: unpledge 999999 to read reported totals"
+"${IW[@]}" call gas.iost unpledge '["admin","producer000","999999.00000000"]' --account admin 2>&1 | grep -aE "statusCode|message|unpledge too much|SUCCESS|ERROR" | head -10
 node_state
 
 sep "memory growth per 20 ordinary transfers"
