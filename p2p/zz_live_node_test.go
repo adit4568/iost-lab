@@ -3,8 +3,8 @@
 package p2p
 
 // Live-node probes. These dial a running node (the one started in CI from config/iserver.yml)
-// and send exactly one frame over an unauthenticated iostp2p/1.0 stream.
-// Run: LIVE_ADDR=/ip4/127.0.0.1/tcp/30000 LIVE_MODE=route go test -tags live ./p2p -run TestLiveNode -v
+// and send frames over an unauthenticated iostp2p/1.0 stream.
+// Run: LIVE_ADDR=/ip4/127.0.0.1/tcp/30000/p2p/<id> LIVE_MODE=route go test -tags live ./p2p -run TestLiveNode -v
 
 import (
 	"context"
@@ -79,6 +79,39 @@ func liveDial(t *testing.T, addr string) (hostlib.Host, peerlib.ID) {
 	return hh, ai.ID
 }
 
+func sendOnce(t *testing.T, hh hostlib.Host, pid peerlib.ID, frame []byte) error {
+	st, err := hh.NewStream(context.Background(), pid, "iostp2p/1.0")
+	if err != nil {
+		return err
+	}
+	_, err = st.Write(frame)
+	return err
+}
+
+func routePayload(t *testing.T, n int) []byte {
+	resp := &p2pb.RoutingResponse{}
+	for i := 0; i < n; i++ {
+		resp.Peers = append(resp.Peers, &p2pb.PeerInfo{
+			Id:    fakePeerID(),
+			Addrs: []string{"/ip4/1.2.3.4/tcp/1234"},
+		})
+	}
+	b, err := proto.Marshal(resp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
+}
+
+func snappyPayload() []byte {
+	payload := []byte{0x00, 'A'}
+	payload = append(payload, 0x81, 0xda, 0x8c, 0x01) // varint 213120001
+	for i := 0; i < 100; i++ {
+		payload = append(payload, 0xfe, 0x01, 0x00)
+	}
+	return payload
+}
+
 func TestLiveNode(t *testing.T) {
 	addr := os.Getenv("LIVE_ADDR")
 	mode := os.Getenv("LIVE_MODE")
@@ -89,11 +122,6 @@ func TestLiveNode(t *testing.T) {
 	hh, pid := liveDial(t, addr)
 	defer hh.Close()
 
-	st, err := hh.NewStream(context.Background(), pid, "iostp2p/1.0")
-	if err != nil {
-		t.Fatalf("stream: %v", err)
-	}
-
 	rss0 := nodeRSS()
 	switch mode {
 	case "route":
@@ -101,40 +129,49 @@ func TestLiveNode(t *testing.T) {
 		if n == 0 {
 			n = 60000
 		}
-		resp := &p2pb.RoutingResponse{}
-		for i := 0; i < n; i++ {
-			resp.Peers = append(resp.Peers, &p2pb.PeerInfo{
-				Id:    fakePeerID(),
-				Addrs: []string{"/ip4/1.2.3.4/tcp/1234"},
-			})
-		}
-		payload, err := proto.Marshal(resp)
-		if err != nil {
-			t.Fatal(err)
-		}
-		frame := liveFrame(uint32(chainID), RoutingTableResponse, payload, 0)
-		_, err = st.Write(frame)
+		frame := liveFrame(uint32(chainID), RoutingTableResponse, routePayload(t, n), 0)
+		err := sendOnce(t, hh, pid, frame)
 		t.Logf("sent RoutingTableResponse peers=%d frame=%d B write_err=%v node_rss=%.1f MB", n, len(frame), err, rss0)
-	case "snappy":
-		// declared decoded length 213,120,001 bytes, tiny compressed body
-		payload := []byte{0x00, 'A'}
-		varint := []byte{0x81, 0xda, 0x8c, 0x01}
-		payload = append(payload, varint...)
-		for i := 0; i < 100; i++ {
-			payload = append(payload, 0xfe, 0x01, 0x00)
+	case "route_loop":
+		n, _ := strconv.Atoi(os.Getenv("LIVE_NPEERS"))
+		iters, _ := strconv.Atoi(os.Getenv("LIVE_ITERS"))
+		if n == 0 {
+			n = 60000
 		}
-		frame := liveFrame(uint32(chainID), PublishTx, payload, 1)
-		_, err = st.Write(frame)
+		if iters == 0 {
+			iters = 5
+		}
+		frame := liveFrame(uint32(chainID), RoutingTableResponse, routePayload(t, n), 0)
+		for i := 1; i <= iters; i++ {
+			err := sendOnce(t, hh, pid, frame)
+			time.Sleep(2 * time.Second)
+			t.Logf("iter=%d peers_per_frame=%d frame=%d B write_err=%v node_rss=%.1f MB (delta %.1f)",
+				i, n, len(frame), err, nodeRSS(), nodeRSS()-rss0)
+		}
+	case "snappy":
+		frame := liveFrame(uint32(chainID), PublishTx, snappyPayload(), 1)
+		err := sendOnce(t, hh, pid, frame)
 		t.Logf("sent compressed PublishTx frame=%d B write_err=%v node_rss=%.1f MB", len(frame), err, rss0)
+	case "snappy_loop":
+		iters, _ := strconv.Atoi(os.Getenv("LIVE_ITERS"))
+		if iters == 0 {
+			iters = 10
+		}
+		frame := liveFrame(uint32(chainID), PublishTx, snappyPayload(), 1)
+		for i := 1; i <= iters; i++ {
+			err := sendOnce(t, hh, pid, frame)
+			time.Sleep(2 * time.Second)
+			t.Logf("iter=%d frame=%d B write_err=%v node_rss=%.1f MB (delta %.1f)",
+				i, len(frame), err, nodeRSS(), nodeRSS()-rss0)
+		}
 	case "emptyblock":
 		frame := liveFrame(uint32(chainID), SyncBlockResponse, nil, 0)
-		_, err = st.Write(frame)
+		err := sendOnce(t, hh, pid, frame)
 		t.Logf("sent SyncBlockResponse payload=0 frame=%d B write_err=%v node_rss=%.1f MB", len(frame), err, rss0)
 	case "nilhead":
-		// SyncBlockResponse with a Head that has no Sign (protobuf tag for head is field 1)
 		payload := []byte{0x0a, 0x00}
 		frame := liveFrame(uint32(chainID), SyncBlockResponse, payload, 0)
-		_, err = st.Write(frame)
+		err := sendOnce(t, hh, pid, frame)
 		t.Logf("sent SyncBlockResponse head-without-sign frame=%d B write_err=%v node_rss=%.1f MB", len(frame), err, rss0)
 	default:
 		t.Fatalf("unknown mode %s", mode)

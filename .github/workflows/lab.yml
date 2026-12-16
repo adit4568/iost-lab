@@ -79,6 +79,8 @@ jobs:
         run: bash scripts/ci_probe.sh 2>&1 | tee probe.log
       - name: probe debug server
         run: bash scripts/ci_debug_probe.sh 2>&1 | tee debug_probe.log
+      - name: escalation probes
+        run: bash scripts/ci_escalate.sh 2>&1 | tee escalate.log
       - name: live node frame probes
         run: bash scripts/ci_live.sh 2>&1 | tee live.log
       - name: run PoC tests
@@ -98,6 +100,7 @@ jobs:
             probe.log
             debug_probe.log
             live.log
+            escalate.log
             poc_p2p.log
             poc_block.log
             logs/
