@@ -42,7 +42,7 @@ sleep 4
 (./bin/iserver -f /tmp/iserver.yml >> node.log 2>&1 & echo $! > /tmp/node.pid)
 sleep 25
 echo "node state: $(alive)"
-LIVE_ADDR=/ip4/127.0.0.1/tcp/30000 LIVE_MODE=emptyblock LIVE_CHAIN=1020 \
+LIVE_ADDR="$ADDR" LIVE_MODE=emptyblock LIVE_CHAIN=1020 \
   go test -tags live -count=1 ./p2p -run TestLiveNode -v 2>&1 | tee /tmp/live3.raw | grep -aE 'sent SyncBlockResponse|node_rss after|PASS|FAIL|panic|error|\.go:[0-9]+:' || true
 sleep 3
 echo "node state after empty block frame: $(alive)"
