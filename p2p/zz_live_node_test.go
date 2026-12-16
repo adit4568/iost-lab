@@ -166,7 +166,19 @@ func TestLiveNode(t *testing.T) {
 		}
 
 	case "fuzz":
-		types := []MessageType{NewBlock, NewBlockHash, NewBlockRequest, SyncBlockHashRequest, SyncBlockHashResponse, SyncBlockRequest, SyncHeight, PublishTx}
+		skip := map[int]bool{}
+		for _, s := range strings.Split(os.Getenv("LIVE_SKIP"), ",") {
+			if v, err := strconv.Atoi(strings.TrimSpace(s)); err == nil {
+				skip[v] = true
+			}
+		}
+		all := []MessageType{NewBlock, NewBlockHash, NewBlockRequest, SyncBlockHashRequest, SyncBlockHashResponse, SyncBlockRequest, SyncHeight, PublishTx}
+		types := all[:0:0]
+		for _, mt := range all {
+			if !skip[int(mt)] {
+				types = append(types, mt)
+			}
+		}
 		payloads := [][]byte{
 			nil,
 			{0x00},

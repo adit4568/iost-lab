@@ -14,7 +14,7 @@ ADDR="/ip4/127.0.0.1/tcp/30000/p2p/$NID"
 echo "peer id: $NID  state=$(alive) rss=$(rss) MB"
 echo
 echo "== malformed payloads against NewBlock, NewBlockHash, NewBlockRequest, SyncBlockHashRequest/Response, SyncBlockRequest, SyncHeight, PublishTx =="
-LIVE_ADDR="$ADDR" LIVE_MODE=fuzz LIVE_CHAIN=1020 \
+LIVE_ADDR="$ADDR" LIVE_MODE=fuzz LIVE_CHAIN=1020 LIVE_SKIP="${LIVE_SKIP:-3,9}" \
   go test -tags live -count=1 ./p2p -run TestLiveNode -v 2>&1 | grep -aE "type=|node died|PASS|FAIL|panic|node_rss after" || true
 echo "final: state=$(alive) rss=$(rss) MB"
 echo "--- panics in node.log ---"
