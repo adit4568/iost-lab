@@ -82,6 +82,8 @@ jobs:
         run: bash scripts/ci_contract.sh 2>&1 | tee contract.log
       - name: memory behaviour (success vs fail, idle GC, heap profile)
         run: bash scripts/ci_mem.sh 2>&1 | tee mem.log
+      - name: crash consistency (committed tx vs kill -9 + WAL replay)
+        run: bash scripts/ci_wal.sh 2>&1 | tee crash.log
       - name: probe debug server
         run: bash scripts/ci_debug_probe.sh 2>&1 | tee debug_probe.log
       - name: escalation probes
@@ -108,6 +110,7 @@ jobs:
             contract.log
             state.log
             mem.log
+            crash.log
             debug_probe.log
             live.log
             escalate.log
