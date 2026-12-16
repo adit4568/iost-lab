@@ -100,6 +100,8 @@ jobs:
         run: bash scripts/ci_fuzz.sh 2>&1 | tee fuzz.log
       - name: live node frame probes
         run: bash scripts/ci_live.sh 2>&1 | tee live.log
+      - name: orphan block retention (self-signed new block, nonexistent parent)
+        run: bash scripts/ci_orphan.sh 2>&1 | tee orphan.log
       - name: run PoC tests
         run: |
           export CGO_ENABLED=1
@@ -123,6 +125,7 @@ jobs:
             dos2.log
             dos3.log
             dos4.log
+            orphan.log
             debug_probe.log
             live.log
             escalate.log
