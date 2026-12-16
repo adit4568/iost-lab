@@ -11,8 +11,8 @@ witnessinfo:
     balance: 0
 admininfo:
   id: admin
-  owner: Gcv8c2tH8qZrUYnKdEEdTtASsxivic2834MQW6mgxqto 
-  active: Gcv8c2tH8qZrUYnKdEEdTtASsxivic2834MQW6mgxqto
+  owner: 39PMv2Ez5RKNvswJZX2aKVeyRWayTdaFecsvnjfT1Lqo
+  active: 39PMv2Ez5RKNvswJZX2aKVeyRWayTdaFecsvnjfT1Lqo
   balance: 21000000000
 foundationinfo:
   id: foundation
