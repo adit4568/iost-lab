@@ -89,12 +89,33 @@ sep "native token721 create (numeric arg)"
 try "${IW[@]}" call token721.iost create '["labsym","admin",100]' --account admin
 try "${IW[@]}" call token721.iost issue '["labsym","admin","{\"name\":\"n1\"}"]' --account admin
 try "${IW[@]}" call token721.iost transfer '["labsym","admin","producer000","0"]' --account admin
-try "${IW[@]}" call token721.iost transfer '["labsym","producer000","admin","0"]' --account producer000
+try "${IW[@]}" call token721.iost transfer '["labsym","producer000","admin","0"]' --account admin
+try "${IW[@]}" call token721.iost transfer '["labsym","admin","producer000","1"]' --account producer000
 node_state
 
-sep "gas pledge accounting (pledge 100, unpledge 50, unpledge 100 again)"
+gas_dump() {
+  echo "gas.iost admin-gt:      $(curl -s -m 4 -X POST 127.0.0.1:30001/getContractStorage -d '{"id":"gas.iost","key":"admin-gt","byField":""}' | head -c 120)"
+  echo "gas.iost producer-gt:   $(curl -s -m 4 -X POST 127.0.0.1:30001/getContractStorage -d '{"id":"gas.iost","key":"producer000-gt","byField":""}' | head -c 120)"
+  echo "gp(admin->producer):    $(curl -s -m 4 -X POST 127.0.0.1:30001/getContractStorage -d '{"id":"gas.iost","key":"admin-gp","byField":"producer000"}' | head -c 120)"
+}
+sep "gas state before"
+gas_dump
+sep "pledge 10 to producer000"
 try "${IW[@]}" call gas.iost pledge '["admin","producer000","10.00000000"]' --account admin
+sep "gas state after pledge 10"
+gas_dump
+sep "unpledge 20 (more than the 10 pledged to producer000)"
 try "${IW[@]}" call gas.iost unpledge '["admin","producer000","20.00000000"]' --account admin
+sep "gas state after over-unpledge"
+gas_dump
+node_state
+
+sep "memory growth per 20 ordinary transfers"
+R0=$(awk '/VmRSS/{print $2}' /proc/$(cat /tmp/node.pid)/status)
+for i in $(seq 1 20); do "${IW[@]}" transfer producer000 0.00000001 --account admin >/dev/null 2>&1; done
+sleep 2
+R1=$(awk '/VmRSS/{print $2}' /proc/$(cat /tmp/node.pid)/status)
+echo "RSS before=$((R0/1024)) MB after=$((R1/1024)) MB delta=$(((R1-R0)/1024)) MB"
 node_state
 
 sep "node final state"

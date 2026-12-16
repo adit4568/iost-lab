@@ -2,130 +2,13 @@
   "lang": "javascript",
   "version": "1.0.0",
   "abi": [
-    {
-      "name": "init",
-      "args": [],
-      "payment": 0,
-      "cost_limit": [
-        1,
-        1,
-        1
-      ],
-      "price_limit": 1
-    },
-    {
-      "name": "can_update",
-      "args": [
-        "json"
-      ],
-      "payment": 0,
-      "cost_limit": [
-        1,
-        1,
-        1
-      ],
-      "price_limit": 1
-    },
-    {
-      "name": "tryStealWithAuth",
-      "args": [
-        "string",
-        "string",
-        "string"
-      ],
-      "payment": 0,
-      "cost_limit": [
-        1,
-        1,
-        1
-      ],
-      "price_limit": 1
-    },
-    {
-      "name": "tryStealNoAuth",
-      "args": [
-        "string",
-        "string",
-        "string"
-      ],
-      "payment": 0,
-      "cost_limit": [
-        1,
-        1,
-        1
-      ],
-      "price_limit": 1
-    },
-    {
-      "name": "loop",
-      "args": [],
-      "payment": 0,
-      "cost_limit": [
-        1,
-        1,
-        1
-      ],
-      "price_limit": 1
-    },
-    {
-      "name": "deep",
-      "args": [
-        "string",
-        "number"
-      ],
-      "payment": 0,
-      "cost_limit": [
-        1,
-        1,
-        1
-      ],
-      "price_limit": 1
-    },
-    {
-      "name": "bigalloc",
-      "args": [],
-      "payment": 0,
-      "cost_limit": [
-        1,
-        1,
-        1
-      ],
-      "price_limit": 1
-    },
-    {
-      "name": "storeBig",
-      "args": [
-        "number"
-      ],
-      "payment": 0,
-      "cost_limit": [
-        1,
-        1,
-        1
-      ],
-      "price_limit": 1
-    },
-    {
-      "name": "rwdel",
-      "args": [],
-      "payment": 0,
-      "cost_limit": [
-        1,
-        1,
-        1
-      ],
-      "price_limit": 1
-    },
-    {
-      "name": "mapdel",
-      "args": [],
-      "payment": 0,
-      "cost_limit": [
-        1,
-        1,
-        1
-      ],
-      "price_limit": 1
-    }
+    {"name": "tryStealWithAuth", "args": ["string", "string", "string"], "payment": 0, "cost_limit": [1, 1, 1], "price_limit": 1},
+    {"name": "tryStealNoAuth", "args": ["string", "string", "string"], "payment": 0, "cost_limit": [1, 1, 1], "price_limit": 1},
+    {"name": "loop", "args": [], "payment": 0, "cost_limit": [1, 1, 1], "price_limit": 1},
+    {"name": "deep", "args": ["string", "number"], "payment": 0, "cost_limit": [1, 1, 1], "price_limit": 1},
+    {"name": "bigalloc", "args": [], "payment": 0, "cost_limit": [1, 1, 1], "price_limit": 1},
+    {"name": "storeBig", "args": ["number"], "payment": 0, "cost_limit": [1, 1, 1], "price_limit": 1},
+    {"name": "rwdel", "args": [], "payment": 0, "cost_limit": [1, 1, 1], "price_limit": 1},
+    {"name": "mapdel", "args": [], "payment": 0, "cost_limit": [1, 1, 1], "price_limit": 1}
   ]
 }
