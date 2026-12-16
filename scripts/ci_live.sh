@@ -16,30 +16,32 @@ echo "node state: $(alive)  rss: $(pidrss)"
 echo
 echo "== probe 1: RoutingTableResponse with 60000 fake peers (F3 class) =="
 LIVE_ADDR=/ip4/127.0.0.1/tcp/30000 LIVE_MODE=route LIVE_NPEERS=60000 LIVE_CHAIN=1020 \
-  go test -tags live -count=1 ./p2p -run TestLiveNode -v 2>&1 | grep -aE 'sent RoutingTableResponse|node_rss after|PASS|FAIL|panic' || true
+  go test -tags live -count=1 ./p2p -run TestLiveNode -v 2>&1 | tee /tmp/live1.raw | grep -aE 'sent RoutingTableResponse|node_rss after|PASS|FAIL|panic|error|\.go:[0-9]+:' || true
 echo "node state: $(alive)  rss: $(pidrss)"
 
 echo
 echo "== probe 2: compressed PublishTx, 213 MB declared (F2 class) =="
 LIVE_ADDR=/ip4/127.0.0.1/tcp/30000 LIVE_MODE=snappy LIVE_CHAIN=1020 \
-  go test -tags live -count=1 ./p2p -run TestLiveNode -v 2>&1 | grep -aE 'sent compressed|node_rss after|PASS|FAIL|panic' || true
+  go test -tags live -count=1 ./p2p -run TestLiveNode -v 2>&1 | tee /tmp/live2.raw | grep -aE 'sent compressed|node_rss after|PASS|FAIL|panic|error|\.go:[0-9]+:' || true
 echo "node state: $(alive)  rss: $(pidrss)"
 
 echo
 echo "== probe 3: SyncBlockResponse with Head but no Sign (F1 class) =="
 LIVE_ADDR=/ip4/127.0.0.1/tcp/30000 LIVE_MODE=nilhead LIVE_CHAIN=1020 \
-  go test -tags live -count=1 ./p2p -run TestLiveNode -v 2>&1 | grep -aE 'sent SyncBlockResponse|node_rss after|PASS|FAIL|panic' || true
+  go test -tags live -count=1 ./p2p -run TestLiveNode -v 2>&1 | tee /tmp/live3.raw | grep -aE 'sent SyncBlockResponse|node_rss after|PASS|FAIL|panic|error|\.go:[0-9]+:' || true
 sleep 3
 echo "node state after nilhead frame: $(alive)"
 echo "--- last node log lines ---"; tail -12 node.log 2>/dev/null || true
 
 echo
 echo "== restart node, probe 4: SyncBlockResponse with empty payload =="
+kill "$(cat /tmp/node.pid)" 2>/dev/null || true
+sleep 4
 (./bin/iserver -f /tmp/iserver.yml >> node.log 2>&1 & echo $! > /tmp/node.pid)
 sleep 25
 echo "node state: $(alive)"
 LIVE_ADDR=/ip4/127.0.0.1/tcp/30000 LIVE_MODE=emptyblock LIVE_CHAIN=1020 \
-  go test -tags live -count=1 ./p2p -run TestLiveNode -v 2>&1 | grep -aE 'sent SyncBlockResponse|node_rss after|PASS|FAIL|panic' || true
+  go test -tags live -count=1 ./p2p -run TestLiveNode -v 2>&1 | tee /tmp/live3.raw | grep -aE 'sent SyncBlockResponse|node_rss after|PASS|FAIL|panic|error|\.go:[0-9]+:' || true
 sleep 3
 echo "node state after empty block frame: $(alive)"
 echo "--- last node log lines ---"; tail -15 node.log 2>/dev/null || true

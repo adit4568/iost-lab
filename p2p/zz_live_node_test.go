@@ -16,9 +16,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/iost-official/go-iost/v3/common"
 	p2pb "github.com/iost-official/go-iost/v3/p2p/pb"
 	libp2p "github.com/libp2p/go-libp2p"
+	hostlib "github.com/libp2p/go-libp2p/core/host"
 	peerlib "github.com/libp2p/go-libp2p/core/peer"
 	"github.com/libp2p/go-libp2p/p2p/muxer/yamux"
 	"github.com/libp2p/go-libp2p/p2p/security/noise"
@@ -38,27 +38,27 @@ func liveFrame(chainID uint32, mtype MessageType, payload []byte, reserved uint3
 	return frame
 }
 
-func nodeRSS() (int, float64) {
+func nodeRSS() float64 {
 	out, err := os.ReadFile("/tmp/node.pid")
 	if err != nil {
-		return 0, 0
+		return 0
 	}
 	pid := strings.TrimSpace(string(out))
 	st, err := os.ReadFile("/proc/" + pid + "/status")
 	if err != nil {
-		return 0, 0
+		return 0
 	}
 	for _, l := range strings.Split(string(st), "\n") {
 		if strings.HasPrefix(l, "VmRSS:") {
 			f := strings.Fields(l)
 			kb, _ := strconv.Atoi(f[1])
-			return kb / 1024, float64(kb) / 1024.0
+			return float64(kb) / 1024.0
 		}
 	}
-	return 0, 0
+	return 0
 }
 
-func liveDial(t *testing.T, addr string) (*libp2p.Host, peerlib.ID) {
+func liveDial(t *testing.T, addr string) (hostlib.Host, peerlib.ID) {
 	t.Helper()
 	ai, err := peerlib.AddrInfoFromString(addr)
 	if err != nil {
@@ -76,7 +76,7 @@ func liveDial(t *testing.T, addr string) (*libp2p.Host, peerlib.ID) {
 	if err := hh.Connect(context.Background(), *ai); err != nil {
 		t.Fatalf("connect: %v", err)
 	}
-	return &hh, ai.ID
+	return hh, ai.ID
 }
 
 func TestLiveNode(t *testing.T) {
@@ -87,14 +87,14 @@ func TestLiveNode(t *testing.T) {
 		t.Skip("LIVE_ADDR/LIVE_MODE not set")
 	}
 	hh, pid := liveDial(t, addr)
-	defer (*hh).Close()
+	defer hh.Close()
 
-	st, err := (*hh).NewStream(context.Background(), pid, "iostp2p/1.0")
+	st, err := hh.NewStream(context.Background(), pid, "iostp2p/1.0")
 	if err != nil {
 		t.Fatalf("stream: %v", err)
 	}
 
-	rss0, _ := nodeRSS()
+	rss0 := nodeRSS()
 	switch mode {
 	case "route":
 		n, _ := strconv.Atoi(os.Getenv("LIVE_NPEERS"))
@@ -141,7 +141,6 @@ func TestLiveNode(t *testing.T) {
 	}
 
 	time.Sleep(6 * time.Second)
-	rss1, _ := nodeRSS()
+	rss1 := nodeRSS()
 	t.Logf("node_rss after: %.1f MB (delta %.1f)", rss1, rss1-rss0)
-	_ = common.Base58Encode
 }
