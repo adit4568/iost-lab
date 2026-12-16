@@ -17,17 +17,21 @@ wait_ready() {
   return 1
 }
 head_block() { curl -s -m 5 -X POST 127.0.0.1:30001/getChainInfo -d '{}' | /usr/bin/env python3 -c 'import sys,json;print(json.load(sys.stdin).get("head_block"))' 2>/dev/null; }
-bal() { "${IW[@]}" balance producer000 2>&1 | grep -aoE '[-0-9]+\.[0-9]+' | head -1; }
+bal() { "${IW[@]}" balance producer000 2>&1 | grep -a '"balanceString"' | grep -aoE '[0-9]+\.[0-9]+' | head -1; }
 
 sep "boot"
-pkill -f "bin/iserver -f" 2>/dev/null; sleep 3; rm -rf storage p2p/*.db 2>/dev/null
+pkill -f "bin/iserver -f" 2>/dev/null
+for _ in $(seq 1 20); do pgrep -f "bin/iserver -f" >/dev/null || break; sleep 1; done
+pgrep -f "bin/iserver -f" >/dev/null && { echo "old node still alive, abort"; exit 1; }
+rm -rf storage p2p; mkdir -p storage p2p logs
 boot crash.log
 wait_ready || { echo "FATAL: node never became ready"; tail -30 crash.log; exit 1; }
+echo "fresh chain head=$(head_block)"; 
 "${IW[@]}" account import admin "$ADMIN_KEY" 2>&1 | tail -1
 "${IW[@]}" sys gas-pledge 100 --account admin 2>&1 | tail -1
 "${IW[@]}" sys ram-buy 100000 --account admin 2>&1 | tail -1
 "${IW[@]}" transfer producer000 1 --account admin 2>&1 | tail -1
-BASE=$(bal); echo "base balance producer000: $BASE"
+BASE=$(bal); echo "base balance producer000: $BASE head=$(head_block)" 
 
 sep "crash loop: 10x (transfer -> irreversible -> kill -9 -> restart -> verify)"
 FAIL=0
