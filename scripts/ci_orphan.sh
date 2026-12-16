@@ -18,6 +18,14 @@ fi
 ADDR="/ip4/127.0.0.1/tcp/30000/p2p/$(nid)"
 echo "addr=$ADDR rss=$(rss) blockcache_draw_bytes=$(draw)"
 
+sep "streaming variant: one stream, 3000 frames"
+A=$(draw); R0=$(rss)
+LIVE_ADDR="$ADDR" LIVE_CHAIN=1020 ORPHAN_N=3000 \
+  go test -tags live -count=1 ./p2p -run TestOrphanStream -v 2>&1 | tee /tmp/orphan_stream.raw | grep -aE 'witness=|sent=|rss_end|heap top|blockcache|PASS|FAIL|panic' || true
+sleep 3
+echo "  before: rss=$R0 draw_bytes=$A"
+echo "  after : rss=$(rss) draw_bytes=$(draw)"
+
 for N in 2000 8000; do
   sep "send $N orphan blocks (self-signed, random parent)"
   A=$(draw); R0=$(rss)
