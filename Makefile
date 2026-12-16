@@ -1,0 +1,156 @@
+GO = go
+GO_BUILD = $(GO) build
+GO_TEST := $(GO) test -timeout 600s
+GO_INSTALL := $(GO) install
+
+PROJECT_NAME := $(shell basename "$(PWD)")
+BUILDER_VERSION = 4.10.0
+VERSION = 4.10.0
+COMMIT = $(shell git rev-parse --short HEAD)
+PROJECT = github.com/iost-official/go-iost
+DOCKER_IMAGE = iostio/iost-node:$(VERSION)-$(COMMIT)
+DOCKER_RELEASE_IMAGE = iostio/iost-node:$(VERSION)
+DOCKER_DEVIMAGE = iostio/iost-dev:$(BUILDER_VERSION)
+DOCKER_VMLIB_IMAGE = iostio/iost-vmlib:22.04
+TARGET_DIR = target
+DEV_DOCKER_RUN = docker run --rm -v `pwd`:/go-iost $(DOCKER_DEVIMAGE)
+
+export GOBASE = $(shell pwd)
+export GOARCH=amd64
+export CGO_ENABLED=1
+
+ifeq ($(shell uname),Darwin)
+	#export CGO_LDFLAGS=-L$(shell pwd)/vm/v8vm/v8/libv8/_darwin_amd64
+	#export CGO_CFLAGS=-I$(shell pwd)/vm/v8vm/v8/include/_darwin_amd64
+	export DYLD_LIBRARY_PATH=$(shell pwd)/vm/v8vm/v8/libv8/_darwin_amd64
+	GO_TEST := $(GO_TEST) -exec "env DYLD_LIBRARY_PATH=$(DYLD_LIBRARY_PATH)" 
+endif
+
+ifeq ($(shell uname),Linux)
+	export CGO_LDFLAGS=-L$(shell pwd)/vm/v8vm/v8/libv8/_linux_amd64
+	export CGO_CFLAGS=-I$(shell pwd)/vm/v8vm/v8/include/_linux_amd64
+	export LD_LIBRARY_PATH=$(shell pwd)/vm/v8vm/v8/libv8/_linux_amd64
+	GO_TEST := $(GO_TEST) -race 
+endif
+
+BUILD_TIME := $(shell date +%Y%m%d_%H%M%S%z)
+LD_FLAGS := -X github.com/iost-official/go-iost/v3/core/global.BuildTime=$(BUILD_TIME) -X github.com/iost-official/go-iost/v3/core/global.GitHash=$(shell git rev-parse HEAD) -X github.com/iost-official/go-iost/v3/core/global.CodeVersion=$(VERSION)
+
+.PHONY: all build iserver iwallet itest lint test e2e_test_local e2e_test image push devimage swagger protobuf install clean debug clear_debug_file env vmlib_image
+
+all: build
+
+build: iserver iwallet itest
+
+iserver: $(eval SHELL:=/bin/bash) 
+	$(GO_BUILD) -ldflags "$(LD_FLAGS)" -o $(TARGET_DIR)/iserver ./cmd/iserver
+	@if [[ "`uname`" == "Darwin"* ]]; then \
+		echo change libvm dylib path; \
+		install_name_tool -change libvm.dylib $(DYLD_LIBRARY_PATH)/libvm.dylib ./target/iserver; \
+	fi
+
+iwallet:
+	$(GO_BUILD) -o $(TARGET_DIR)/iwallet ./cmd/iwallet
+
+itest:
+	$(GO_BUILD) -o $(TARGET_DIR)/itest ./cmd/itest
+
+format:
+	find . -name "*.go" |xargs gofmt -s -w
+
+lint-tool:
+	env GOARCH= go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.14.0
+
+lint:
+	golangci-lint run
+
+vmlib:
+	$(MAKE) -C vm/v8vm/v8 clean js_bin vm install
+
+vmlib_install:
+	$(MAKE) -C vm/v8vm/v8 deploy
+
+vmlib_image:
+	docker build --platform linux/amd64 -t $(DOCKER_VMLIB_IMAGE) - < Dockerfile.vmlib
+
+vmlib_linux: vmlib_image
+	docker run --rm --platform linux/amd64 -v "$(CURDIR):/go-iost" $(DOCKER_VMLIB_IMAGE) make clean js_bin vm install
+
+test:
+	$(GO) clean -testcache
+ifeq ($(origin VERBOSE),undefined)
+	$(GO_TEST) ./...
+else
+	$(GO_TEST) -v ./...
+endif
+
+e2e_test_local: clear_debug_file build
+	bash ./script/e2e_test_local.sh "$(TARGET_DIR)"
+
+e2e_test: release_image
+	bash ./script/e2e_test.sh "$(DOCKER_RELEASE_IMAGE)"
+
+image:
+	$(DEV_DOCKER_RUN) make BUILD_TIME=$(BUILD_TIME)
+	docker build -f Dockerfile.run --build-arg DEV_IMAGE="$(DOCKER_DEVIMAGE)" -t $(DOCKER_IMAGE) .
+
+release_image:
+	$(DEV_DOCKER_RUN) make BUILD_TIME=$(BUILD_TIME)
+	docker build -f Dockerfile -t $(DOCKER_RELEASE_IMAGE) .
+
+push:
+	docker push $(DOCKER_IMAGE)
+
+devimage:
+	docker build -f Dockerfile.dev -t $(DOCKER_DEVIMAGE) .
+
+docker_build:
+	$(DEV_DOCKER_RUN) make build
+
+docker_lint:
+	$(DEV_DOCKER_RUN) make lint
+
+docker_test:
+	$(DEV_DOCKER_RUN) make test
+
+dev_image_tag:
+	docker tag $(DOCKER_DEVIMAGE) iostio/iost-dev:latest
+
+docker_full_test: devimage docker_lint docker_test e2e_test
+
+devpush: dev_image_tag
+	docker push $(DOCKER_DEVIMAGE)
+	docker push iostio/iost-dev:latest
+
+release: release_image
+	docker push $(DOCKER_RELEASE_IMAGE)
+	docker tag $(DOCKER_RELEASE_IMAGE) iostio/iost-node:latest
+	docker push iostio/iost-node:latest
+
+protobuf:
+	env GOARCH= ./script/gen_protobuf.sh
+
+install:
+	$(GO_INSTALL) -ldflags "$(LD_FLAGS)" ./cmd/iserver/
+	$(GO_INSTALL) ./cmd/iwallet/
+	$(GO_INSTALL) ./cmd/itest/
+
+clean:
+	rm -rf ${TARGET_DIR}
+
+debug: build
+	target/iserver -f config/iserver.yml
+
+clear_debug_file:
+	rm -rf storage logs ilog/logs1 ilog/logs2
+	rm -f p2p/priv.key
+	rm -f p2p/routing.table
+
+env:
+	@echo export GOBASE=$(GOBASE)
+	@echo export GOARCH=$(GOARCH)
+	@echo export CGO_ENABLED=$(CGO_ENABLED)
+	@echo export CGO_CFLAGS=$(CGO_CFLAGS)
+	@echo export CGO_LDFLAGS=$(CGO_LDFLAGS)
+	@echo export LD_LIBRARY_PATH=$(LD_LIBRARY_PATH)
+	@echo export DYLD_LIBRARY_PATH=$(DYLD_LIBRARY_PATH)
