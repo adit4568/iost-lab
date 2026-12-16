@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Drive the live node with the three frames and record what the node does.
+set -u
+export CGO_ENABLED=1
+export CGO_CFLAGS="-I$PWD/vm/v8vm/v8/include/_linux_amd64"
+export CGO_LDFLAGS="-L$PWD/vm/v8vm/v8/libv8/_linux_amd64"
+export LD_LIBRARY_PATH="$PWD/vm/v8vm/v8/libv8/_linux_amd64"
+
+alive() { kill -0 "$(cat /tmp/node.pid)" 2>/dev/null && echo alive || echo dead; }
+pidrss() { awk '/VmRSS/{print $2/1024" MB"}' /proc/"$(cat /tmp/node.pid)"/status 2>/dev/null || echo "-"; }
+
+echo "== sanity: gateway answers =="
+curl -s -m 5 -X POST 127.0.0.1:30001/getNodeInfo -d '{}' | head -c 200; echo
+echo "node state: $(alive)  rss: $(pidrss)"
+
+echo
+echo "== probe 1: RoutingTableResponse with 60000 fake peers (F3 class) =="
+LIVE_ADDR=/ip4/127.0.0.1/tcp/30000 LIVE_MODE=route LIVE_NPEERS=60000 LIVE_CHAIN=1020 \
+  go test -tags live -count=1 ./p2p -run TestLiveNode -v 2>&1 | grep -aE 'sent RoutingTableResponse|node_rss after|PASS|FAIL|panic' || true
+echo "node state: $(alive)  rss: $(pidrss)"
+
+echo
+echo "== probe 2: compressed PublishTx, 213 MB declared (F2 class) =="
+LIVE_ADDR=/ip4/127.0.0.1/tcp/30000 LIVE_MODE=snappy LIVE_CHAIN=1020 \
+  go test -tags live -count=1 ./p2p -run TestLiveNode -v 2>&1 | grep -aE 'sent compressed|node_rss after|PASS|FAIL|panic' || true
+echo "node state: $(alive)  rss: $(pidrss)"
+
+echo
+echo "== probe 3: SyncBlockResponse with Head but no Sign (F1 class) =="
+LIVE_ADDR=/ip4/127.0.0.1/tcp/30000 LIVE_MODE=nilhead LIVE_CHAIN=1020 \
+  go test -tags live -count=1 ./p2p -run TestLiveNode -v 2>&1 | grep -aE 'sent SyncBlockResponse|node_rss after|PASS|FAIL|panic' || true
+sleep 3
+echo "node state after nilhead frame: $(alive)"
+echo "--- last node log lines ---"; tail -12 node.log 2>/dev/null || true
+
+echo
+echo "== restart node, probe 4: SyncBlockResponse with empty payload =="
+(./bin/iserver -f /tmp/iserver.yml >> node.log 2>&1 & echo $! > /tmp/node.pid)
+sleep 25
+echo "node state: $(alive)"
+LIVE_ADDR=/ip4/127.0.0.1/tcp/30000 LIVE_MODE=emptyblock LIVE_CHAIN=1020 \
+  go test -tags live -count=1 ./p2p -run TestLiveNode -v 2>&1 | grep -aE 'sent SyncBlockResponse|node_rss after|PASS|FAIL|panic' || true
+sleep 3
+echo "node state after empty block frame: $(alive)"
+echo "--- last node log lines ---"; tail -15 node.log 2>/dev/null || true

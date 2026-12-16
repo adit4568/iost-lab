@@ -72,13 +72,15 @@ jobs:
               level: info
               enable: true
           YML
-          (./bin/iserver -f /tmp/iserver.yml > node.log 2>&1 &) ; sleep 45
+          (./bin/iserver -f /tmp/iserver.yml > node.log 2>&1 & echo $! > /tmp/node.pid) ; sleep 45
           echo "--- node.log tail ---"; tail -40 node.log
           echo "--- ports ---"; ss -ltnp | head -20
       - name: probe rpc gateway
         run: bash scripts/ci_probe.sh 2>&1 | tee probe.log
       - name: probe debug server
         run: bash scripts/ci_debug_probe.sh 2>&1 | tee debug_probe.log
+      - name: live node frame probes
+        run: bash scripts/ci_live.sh 2>&1 | tee live.log
       - name: run PoC tests
         run: |
           export CGO_ENABLED=1
@@ -95,6 +97,7 @@ jobs:
             node.log
             probe.log
             debug_probe.log
+            live.log
             poc_p2p.log
             poc_block.log
             logs/
