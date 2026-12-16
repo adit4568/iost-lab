@@ -78,10 +78,10 @@ jobs:
           echo "--- ports ---"; ss -ltnp | head -20
       - name: probe rpc gateway
         run: bash scripts/ci_probe.sh 2>&1 | tee probe.log
-      - name: state persistence + gateway + memory growth
-        run: bash scripts/ci_state.sh 2>&1 | tee state.log
       - name: contract execution e2e (vm/native, publish, storage)
         run: bash scripts/ci_contract.sh 2>&1 | tee contract.log
+      - name: memory behaviour (success vs fail, idle GC, heap profile)
+        run: bash scripts/ci_mem.sh 2>&1 | tee mem.log
       - name: probe debug server
         run: bash scripts/ci_debug_probe.sh 2>&1 | tee debug_probe.log
       - name: escalation probes
@@ -107,6 +107,7 @@ jobs:
             probe.log
             contract.log
             state.log
+            mem.log
             debug_probe.log
             live.log
             escalate.log
