@@ -86,6 +86,8 @@ jobs:
         run: bash scripts/ci_wal.sh 2>&1 | tee crash.log
       - name: debug endpoint cost (unbounded loop, unauth)
         run: bash scripts/ci_dos.sh 2>&1 | tee dos.log
+      - name: debug endpoint saturation (client disconnect does not cancel)
+        run: bash scripts/ci_dos2.sh 2>&1 | tee dos2.log
       - name: probe debug server
         run: bash scripts/ci_debug_probe.sh 2>&1 | tee debug_probe.log
       - name: escalation probes
@@ -114,6 +116,7 @@ jobs:
             mem.log
             crash.log
             dos.log
+            dos2.log
             debug_probe.log
             live.log
             escalate.log
