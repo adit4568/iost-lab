@@ -73,11 +73,11 @@ maps | /usr/bin/python3 -c "import sys,json;d=json.load(sys.stdin);print(json.du
 echo
 
 sep "bill admin's RAM from producer000 account"
-timeout 60 "${IW[@]}" call "$CID" bill '["admin"]' --account producer000 2>&1 | grep -aE "statusCode|message|SUCCESS|ERROR|returns" | head -8
+timeout 60 "${IW[@]}" call "$CID" bill '["admin","a1"]' --account producer000 2>&1 | grep -aE "statusCode|message|SUCCESS|ERROR|returns" | head -8
 sep "bill a non-existent account (should fail and reveal the charge target)"
-timeout 60 "${IW[@]}" call "$CID" bill '["nosuchuser9999"]' --account producer000 2>&1 | grep -aE "statusCode|message|SUCCESS|ERROR|returns|ram" | head -8
+timeout 60 "${IW[@]}" call "$CID" bill '["nosuchuser9999","a2"]' --account producer000 2>&1 | grep -aE "statusCode|message|SUCCESS|ERROR|returns|ram" | head -8
 sep "bill the publisher itself (control)"
-timeout 60 "${IW[@]}" call "$CID" bill '["producer000"]' --account producer000 2>&1 | grep -aE "statusCode|message|SUCCESS|ERROR|returns|ram" | head -8
+timeout 60 "${IW[@]}" call "$CID" bill '["producer000","a3"]' --account producer000 2>&1 | grep -aE "statusCode|message|SUCCESS|ERROR|returns|ram" | head -8
 
 sep "map/kv state after billing"
 maps | head -c 2000; echo

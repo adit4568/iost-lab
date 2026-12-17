@@ -1,1 +1,1 @@
-{"lang":"javascript","abi":[{"name":"bill","args":["string"]},{"name":"billmap","args":["string"]}]}
+{"lang":"javascript","abi":[{"name":"bill","args":["string","string"]},{"name":"billmap","args":["string","string"]}]}
