@@ -120,6 +120,10 @@ echo "-- base.iost dbg_stat (port 30001)"
 curl -s -m 5 -X POST "127.0.0.1:30001/getContractStorage" -d '{"id":"base.iost","key":"dbg_stat","field":"","by_longest_chain":true}' | head -c 500
 echo
 
+echo "-- vote_producer dbg_stat2 (port 30001)"
+curl -s -m 5 -X POST "127.0.0.1:30001/getContractStorage" -d '{"id":"vote_producer.iost","key":"dbg_stat2","field":"","by_longest_chain":true}' | head -c 1200
+echo
+
 sep "log grep: vote/pending/witness/panic"
 for f in nodeA.log nodeB.log; do
   echo "--- $f"

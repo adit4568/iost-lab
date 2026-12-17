@@ -876,6 +876,7 @@ class VoteContract {
 
         const currentList = pendingProducerList;
         const pendingList = newList.map(x => x.key);
+        storage.put("dbg_stat2", JSON.stringify({resN: voteRes.length, res0: voteRes[0] || null, pendingList, cur: currentProducerList, oldRemove: oldPreListToRemove.length, preN: preList.length, voteId, pcount: pendingProducerList.length}));
         this._put("currentProducerList", currentList);
         this._put("pendingProducerList", pendingList);
         blockchain.receipt(JSON.stringify({currentList, pendingList}));
