@@ -87,8 +87,12 @@ timeout 120 "${IW[@]}" call token721.iost create '["negidx4","crashacct",5]' --a
 sleep 4
 sep "node states: A=$(alive /tmp/nodeA4.pid) B=$(alive /tmp/nodeB4.pid)"
 
-sep "crashacct sends negative-index tx"
-timeout 60 "${IW[@]}" call token721.iost tokenOfOwnerByIndex '["negidx4","crashacct",-1]' --account crashacct 2>&1 | grep -aE "statusCode|message" | head -3
+sep "balances before"
+"${IW[@]}" balance crashacct 2>&1 | head -12
+sep "crashacct sends negative-index tx (full output)"
+timeout 90 "${IW[@]}" call token721.iost tokenOfOwnerByIndex '["negidx4","crashacct",-1]' --account crashacct 2>&1 | tail -25
+sep "retry once"
+timeout 90 "${IW[@]}" call token721.iost tokenOfOwnerByIndex '["negidx4","crashacct",-1]' --account crashacct 2>&1 | tail -25
 
 sep "watch 30 s"
 for i in $(seq 1 10); do
