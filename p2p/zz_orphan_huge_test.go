@@ -13,8 +13,11 @@ import (
 	"context"
 	"crypto/rand"
 	"fmt"
+	"io"
+	"net/http"
 	"os"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -50,6 +53,7 @@ func TestOrphanHuge(t *testing.T) {
 	}
 	t.Logf("witness=%s frames=%d head=%d number=%d mode=%s rss_start=%.1f MB", kp.ReadablePubkey(), n, base, num, mode, nodeRSS())
 	start := nodeRSS()
+	beforeAlloc := heapAlloc()
 	st, err := hh.NewStream(context.Background(), pid, "iostp2p/1.0")
 	if err != nil {
 		t.Fatalf("stream: %v", err)
@@ -85,16 +89,55 @@ func TestOrphanHuge(t *testing.T) {
 	}
 	time.Sleep(4 * time.Second)
 	mid := nodeRSS()
+	midAlloc := heapAlloc()
 	midHead := mustHead()
-	t.Logf("after burst: sent=%d rss=%.1f MB delta=+%.1f MB (%.3f KB/frame) head=%d", sent, mid, mid-start, (mid-start)*1024/float64(max(sent, 1)), midHead)
+	t.Logf("after burst: sent=%d rss=%.1f MB delta=+%.1f MB (%.3f KB/frame) head=%d alloc_before=%d alloc_after=%d", sent, mid, mid-start, (mid-start)*1024/float64(max(sent, 1)), midHead, beforeAlloc, midAlloc)
 	// wait for the node to cross several delSingle boundaries (every 10 linked blocks)
-	time.Sleep(25 * time.Second)
+	time.Sleep(30 * time.Second)
 	end := nodeRSS()
+	endAlloc := heapAlloc()
 	endHead := mustHead()
-	t.Logf("after wait: rss=%.1f MB delta_vs_start=+%.1f MB delta_after_burst=+%.1f MB head=%d (blocks crossed=%d)", end, end-start, end-mid, endHead, endHead-midHead)
+	t.Logf("after wait: rss=%.1f MB delta_vs_start=+%.1f MB delta_after_burst=+%.1f MB head=%d (blocks crossed=%d) alloc_after=%d", end, end-start, end-mid, endHead, endHead-midHead, endAlloc)
+	if prof, err := httpGet("http://127.0.0.1:30003/debug/pprof/heap?debug=1"); err == nil {
+		kept := 0
+		for _, l := range strings.Split(prof, "\n") {
+			if strings.Contains(l, "blockcache") {
+				kept++
+				if kept <= 8 {
+					fmt.Printf("HEAP-right-now: %s\n", l)
+				}
+			}
+		}
+		fmt.Printf("HEAP blockcache lines now: %d\n", kept)
+	}
+}
+
+func heapAlloc() int64 {
+	resp, err := httpGet("http://127.0.0.1:30003/debug/pprof/heap?debug=1")
+	if err != nil {
+		return -1
+	}
+	for _, l := range strings.Split(resp, "\n") {
+		if strings.HasPrefix(l, "# Alloc = ") {
+			v, _ := strconv.ParseInt(strings.TrimSpace(strings.TrimPrefix(l, "# Alloc = ")), 10, 64)
+			return v
+		}
+	}
+	return -1
 }
 
 func mustHead() int64 {
 	n, _ := headNumber()
 	return n
+}
+
+func httpGet(url string) (string, error) {
+	c := &http.Client{Timeout: 10 * time.Second}
+	resp, err := c.Get(url)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	b, err := io.ReadAll(resp.Body)
+	return string(b), err
 }
