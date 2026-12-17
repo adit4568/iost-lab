@@ -27,6 +27,7 @@ import (
 	"github.com/iost-official/go-iost/v3/common"
 	msgpb "github.com/iost-official/go-iost/v3/consensus/synchro/pb"
 	"github.com/iost-official/go-iost/v3/core/block"
+	"github.com/iost-official/go-iost/v3/core/tx"
 	"github.com/iost-official/go-iost/v3/crypto"
 	"github.com/libp2p/go-libp2p/core/network"
 	"google.golang.org/protobuf/proto"
@@ -37,6 +38,7 @@ func TestOrphanHuge(t *testing.T) {
 	chainID, _ := strconv.Atoi(os.Getenv("LIVE_CHAIN"))
 	n, _ := strconv.Atoi(os.Getenv("ORPHAN_N"))
 	mode := os.Getenv("ORPHAN_MODE")
+	sizeBytes, _ := strconv.Atoi(os.Getenv("ORPHAN_SIZE"))
 	if addr == "" {
 		t.Skip("LIVE_ADDR not set")
 	}
@@ -59,7 +61,7 @@ func TestOrphanHuge(t *testing.T) {
 	if mode == "huge" {
 		num = base + 900
 	}
-	t.Logf("witness=%s frames=%d head=%d number=%d mode=%s rss_start=%.1f MB", kp.ReadablePubkey(), n, base, num, mode, nodeRSS())
+	t.Logf("witness=%s frames=%d head=%d number=%d mode=%s size=%d rss_start=%.1f MB", kp.ReadablePubkey(), n, base, num, mode, sizeBytes, nodeRSS())
 	start := nodeRSS()
 	beforeAlloc := heapAlloc()
 	st, err := hh.NewStream(context.Background(), pid, "iostp2p/1.0")
@@ -81,6 +83,11 @@ func TestOrphanHuge(t *testing.T) {
 			Time:       time.Now().UnixNano(),
 		}
 		blk := &block.Block{Head: head}
+		if sizeBytes > 0 {
+			blk.Txs = []*tx.Tx{{Time: time.Now().UnixNano(), Expiration: time.Now().UnixNano() + 1000, ChainID: uint32(chainID),
+				Actions: []*tx.Action{{Contract: "x", ActionName: "y", Data: strings.Repeat("A", sizeBytes)}}}}
+			blk.Receipts = []*tx.TxReceipt{{}}
+		}
 		blk.CalculateHeadHash()
 		blk.Sign = kp.Sign(blk.HeadHash())
 		if i == 0 || i == n-1 {
