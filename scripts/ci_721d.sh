@@ -78,7 +78,7 @@ rm -rf /tmp/iw4; mkdir -p /tmp/iw4
 "${IW[@]}" account import admin "$ADMIN_KEY" 2>&1 | tail -1
 
 sep "create fresh non-admin account crashacct (new random keys) with gas+ram+balance"
-timeout 120 "${IW[@]}" account create crashacct --account admin --initial_balance 100 --initial_gas_pledge 10 --initial_ram 20000 2>&1 | tail -4
+timeout 120 "${IW[@]}" account create crashacct --account admin --initial_balance 100 --initial_gas_pledge 60 --initial_ram 20000 2>&1 | tail -4
 sleep 3
 "${IW[@]}" account view crashacct 2>&1 | head -8
 
