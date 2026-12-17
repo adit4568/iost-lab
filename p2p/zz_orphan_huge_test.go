@@ -183,19 +183,30 @@ func checkSyncBlock(t *testing.T, st network.Stream, chainID uint32, hashes []st
 			t.Logf("RET %s write err=%v", h[:8], err)
 			continue
 		}
-		st.SetReadDeadline(time.Now().Add(3 * time.Second))
-		hdr := make([]byte, dataBegin)
-		if _, err := io.ReadFull(st, hdr); err != nil {
-			t.Logf("RET %s no response (%v)", h[:8], err)
-			continue
+		deadline := time.Now().Add(6 * time.Second)
+		got := false
+		seen := map[string]int{}
+		for time.Now().Before(deadline) {
+			st.SetReadDeadline(deadline)
+			hdr := make([]byte, dataBegin)
+			if _, err := io.ReadFull(st, hdr); err != nil {
+				break
+			}
+			ln := binary.BigEndian.Uint32(hdr[dataLengthBegin:dataLengthEnd])
+			typ := MessageType(binary.BigEndian.Uint16(hdr[messageTypeBegin:messageTypeEnd]))
+			payload := make([]byte, ln)
+			if _, err := io.ReadFull(st, payload); err != nil {
+				break
+			}
+			seen[typ.String()]++
+			if typ == SyncBlockResponse {
+				t.Logf("RET %s RETAINED: SyncBlockResponse len=%d", h[:8], ln)
+				got = true
+				break
+			}
 		}
-		ln := binary.BigEndian.Uint32(hdr[dataLengthBegin:dataLengthEnd])
-		typ := MessageType(binary.BigEndian.Uint16(hdr[messageTypeBegin:messageTypeEnd]))
-		payload := make([]byte, ln)
-		if _, err := io.ReadFull(st, payload); err != nil {
-			t.Logf("RET %s partial (%v)", h[:8], err)
-			continue
+		if !got {
+			t.Logf("RET %s no SyncBlockResponse within 6s (seen=%v)", h[:8], seen)
 		}
-		t.Logf("RET %s GOT type=%s len=%d", h[:8], typ.String(), ln)
 	}
 }
