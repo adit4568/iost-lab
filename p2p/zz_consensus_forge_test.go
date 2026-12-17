@@ -103,9 +103,15 @@ func TestForgeBlock(t *testing.T) {
 
 	hh, pid := liveDial(t, addr)
 	defer hh.Close()
+	mtype := NewBlock
+	if os.Getenv("LIVE_MTYPE") == "resp" {
+		mtype = SyncBlockResponse
+	}
 	for i := 0; i < 5; i++ {
-		if err := sendOnce(t, hh, pid, liveFrame(uint32(chainID), NewBlock, payload, 0)); err != nil {
+		if err := sendOnce(t, hh, pid, liveFrame(uint32(chainID), mtype, payload, 0)); err != nil {
 			t.Logf("send %d err: %v", i, err)
+		} else {
+			t.Logf("sent frame %d type=%s bytes=%d", i, mtype.String(), len(payload))
 		}
 		time.Sleep(400 * time.Millisecond)
 	}

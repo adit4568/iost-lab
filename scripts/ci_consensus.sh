@@ -85,10 +85,14 @@ sep "forged block: non-witness extends A's head"
 HS=$(head_of 30001 | awk '{print $1" "$3}')
 LIVE_ADDR="/ip4/127.0.0.1/tcp/30000/p2p/$AID" LIVE_CHAIN=1020 RPC_GW="http://127.0.0.1:30001" \
   LIVE_HEAD="$(echo $HS | cut -d" " -f1)" LIVE_HEADHASH="$(echo $HS | cut -d" " -f2)" \
-  go test -tags live -count=1 ./p2p -run TestForgeBlock -v 2>&1 | tee /tmp/forge.raw | grep -aE "before head|forged block|after head|accepted_forged|PASS|FAIL|panic|HEAD CHANGED" || true
+  LIVE_MTYPE=resp go test -tags live -count=1 ./p2p -run TestForgeBlock -v 2>&1 | tee /tmp/forge_resp.raw | grep -aE "before head|forged block|sent frame|after head|accepted_forged|PASS|FAIL|panic|HEAD CHANGED" || true
+echo "  --- second pass as NewBlock gossip ---"
+LIVE_ADDR="/ip4/127.0.0.1/tcp/30000/p2p/$AID" LIVE_CHAIN=1020 RPC_GW="http://127.0.0.1:30001" \
+  LIVE_HEAD="$(echo $HS | cut -d" " -f1)" LIVE_HEADHASH="$(echo $HS | cut -d" " -f2)" \
+  go test -tags live -count=1 ./p2p -run TestForgeBlock -v 2>&1 | tee /tmp/forge_gossip.raw | grep -aE "before head|forged block|sent frame|after head|accepted_forged|PASS|FAIL|panic|HEAD CHANGED" || true
 
 sep "A after forged frames"
 echo "  A=$(head_of 30001) rss=$(rss /tmp/nodeA.pid)"
 echo "  B=$(head_of 31001)"
-echo "  rejection log lines:"; grep -aiE "verify block head|VerifyBlockHead|not.*witness|failed" nodeA.log | tail -8
+echo "  rejection log lines:"; grep -aiE "verify block basics failed|verify block execute failed|VerifyBlockHead|number .*higher|lower than|duplicate received" nodeA.log | tail -10
 echo "  node alive: A=$(kill -0 "$(cat /tmp/nodeA.pid)" 2>/dev/null && echo yes || echo no) B=$(kill -0 "$(cat /tmp/nodeB.pid)" 2>/dev/null && echo yes || echo no)"
