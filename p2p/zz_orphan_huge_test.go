@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/iost-official/go-iost/v3/account"
+	"github.com/iost-official/go-iost/v3/common"
 	"github.com/iost-official/go-iost/v3/core/block"
 	"github.com/iost-official/go-iost/v3/crypto"
 )
@@ -60,6 +61,7 @@ func TestOrphanHuge(t *testing.T) {
 	}
 	defer st.Close()
 	sent := 0
+	sample := []string{}
 	for i := 0; i < n; i++ {
 		parent := make([]byte, 32)
 		rand.Read(parent)
@@ -73,6 +75,9 @@ func TestOrphanHuge(t *testing.T) {
 		}
 		blk := &block.Block{Head: head}
 		blk.Sign = kp.Sign(blk.HeadHash())
+		if i == 0 || i == n-1 {
+			sample = append(sample, common.Base58Encode(blk.HeadHash()))
+		}
 		payload, err := blk.Encode()
 		if err != nil {
 			t.Fatalf("encode: %v", err)
@@ -110,6 +115,7 @@ func TestOrphanHuge(t *testing.T) {
 		}
 		fmt.Printf("HEAP blockcache lines now: %d\n", kept)
 	}
+	afterWaitCheck(t, sample)
 }
 
 func heapAlloc() int64 {
@@ -140,4 +146,13 @@ func httpGet(url string) (string, error) {
 	defer resp.Body.Close()
 	b, err := io.ReadAll(resp.Body)
 	return string(b), err
+}
+
+// afterWaitCheck is called by TestOrphanHuge after the wait to see whether the orphan blocks are
+// still served by the node (i.e. retained in blockcache.hash2node).
+func afterWaitCheck(t *testing.T, hashes []string) {
+	for _, h := range hashes {
+		resp, err := httpPost("http://127.0.0.1:30001/getBlockByHash", fmt.Sprintf(`{"hash":%q}`, h))
+		t.Logf("RPC getBlockByHash %s err=%v resp=%.180s", h, err, strings.ReplaceAll(resp, "\n", ""))
+	}
 }
