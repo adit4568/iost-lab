@@ -96,8 +96,8 @@ while :; do
     echo "--- nodeB.log"; tail -60 nodeB.log
     break
   fi
-  if [ "${AH:-0}" -gt 1260 ] && [ "${BH:-0}" -gt 1260 ]; then
-    echo "both nodes progressed past block 1260 normally"
+  if [ "${AH:-0}" -gt 80 ] && [ "${BH:-0}" -gt 80 ]; then
+    echo "both nodes progressed past block 80 normally"
     break
   fi
   if [ $(( $(date +%s)-start )) -gt 2100 ]; then echo "timeout 35min"; break; fi

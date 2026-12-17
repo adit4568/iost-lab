@@ -1,5 +1,5 @@
 const producerPermission = "active";
-const voteStatInterval = 1200;
+const voteStatInterval = 60;
 const issueInterval = 172800;
 
 class Base {

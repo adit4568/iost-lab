@@ -6,7 +6,7 @@ import (
 
 // Witness
 var (
-	VoteInterval       = int64(1200)
+	VoteInterval       = int64(60)
 	SlotInterval       = 3 * time.Second
 	BlockInterval      = 500 * time.Millisecond
 	BlockNumPerWitness = 6
