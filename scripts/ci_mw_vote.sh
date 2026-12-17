@@ -114,6 +114,10 @@ for port in 30001 31001; do
   done
 done
 
+echo "-- base.iost dbg_stat (port 30001)"
+curl -s -m 5 -X POST "127.0.0.1:30001/getContractStorage" -d '{"id":"base.iost","key":"dbg_stat","field":"","by_longest_chain":true}' | head -c 500
+echo
+
 sep "log grep: vote/pending/witness/panic"
 for f in nodeA.log nodeB.log; do
   echo "--- $f"
