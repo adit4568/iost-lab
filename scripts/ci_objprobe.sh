@@ -76,15 +76,13 @@ callx() {
   echo "$out" | grep -aE "statusCode|message|\"gasUsage\"|\"returns\"|returns" | head -6
 }
 
-sep "A) ctrl baseline 5000 keys, 5000 reads"
-callx ctrl_a ctrl '[5000,5000]'
+sep "A) ctrl [5000,200] vs keys [5000,200] parity"
+callx ctrl_a ctrl '[5000,200]'
 sep "B) Object.keys 5000 keys, 200 calls"
 callx keys_b keys '[5000,200]'
-sep "C) Object.keys 5000 keys, 2000 calls"
-callx keys_c keys '[5000,2000]'
-sep "D) JSON.stringify 5000 keys, 200 calls"
-callx str_d str '[5000,200]'
-sep "E) JSON.stringify 5000 keys, 2000 calls"
-callx str_e str '[5000,2000]'
+sep "C) Object.keys 5000 keys, 600 calls"
+callx keys_c keys '[5000,600]'
+sep "D) ctrl [5000,600]"
+callx ctrl_d ctrl '[5000,600]'
 sep "node $(alive) rss=$(rss) kB"
 tail -6 nodeO.log
