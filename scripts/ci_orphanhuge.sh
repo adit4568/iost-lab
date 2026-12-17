@@ -20,7 +20,7 @@ fi
 ADDR="/ip4/127.0.0.1/tcp/30000/p2p/$(nid)"
 echo "addr=$ADDR rss=$(rss) head=$(headn)"
 LIVE_ADDR="$ADDR" LIVE_CHAIN=1020 ORPHAN_N="$N" ORPHAN_MODE="$MODE" \
-  go test -tags live -count=1 ./p2p -run TestOrphanHuge -v 2>&1 | tee "orphan_${MODE}_${N}.raw" | grep -aE 'witness=|after burst|after wait|sent=|HEAP|PASS|FAIL|panic' || true
+  go test -tags live -count=1 ./p2p -run TestOrphanHuge -v 2>&1 | tee "orphan_${MODE}_${N}.raw" | grep -aE 'witness=|after burst|after wait|sent=|HEAP blockcache|RET |PASS|FAIL|panic' || true
 sep "post"
 echo "rss=$(rss) head=$(headn) alive=$(kill -0 "$(cat /tmp/node.pid)" 2>/dev/null && echo yes || echo no)"
-grep -aiE "single|verify block basics|out of limit" node.log | tail -4
+grep -aiE "single|verify block basics|out of limit|The signature of block" node.log | tail -4
