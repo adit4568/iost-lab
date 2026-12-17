@@ -70,6 +70,15 @@ func TestForgeBlock(t *testing.T) {
 	if err != nil {
 		t.Fatalf("chain info: %v", err)
 	}
+	if v := os.Getenv("LIVE_HEAD"); v != "" {
+		before.Head, _ = strconv.ParseInt(v, 10, 64)
+	}
+	if v := os.Getenv("LIVE_HEADHASH"); v != "" {
+		before.HeadHash = v
+	}
+	if before.Head == 0 || before.HeadHash == "" {
+		t.Fatalf("no head to extend (head=%d hash=%q)", before.Head, before.HeadHash)
+	}
 	t.Logf("before head=%d lib=%d hash=%s", before.Head, before.Lib, before.HeadHash)
 
 	kp, err := account.NewKeyPair(nil, crypto.Ed25519)

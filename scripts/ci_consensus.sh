@@ -69,7 +69,7 @@ AID=$(curl -s -m 5 -X POST 127.0.0.1:30001/getNodeInfo -d '{}' | /usr/bin/env py
 echo "A peer id: $AID  head: $(head_of 30001)  rss: $(rss /tmp/nodeA.pid)"
 
 sep "boot B (observer, seed = A)"
-mkcfg /tmp/b.yml admin "$OBS_KEY" 31000 31001 31002 31003 p2pB storageB logsB "/ip4/127.0.0.1/tcp/30000/p2p/$AID"
+mkcfg /tmp/b.yml admin "$OBS_KEY" 31000 31001 31002 31003 p2pB storageB logsB "/ip4/127.0.0.1/tcp/30000/ipfs/$AID"
 (./bin/iserver -f /tmp/b.yml > nodeB.log 2>&1 & echo $! > /tmp/nodeB.pid)
 wait_rpc 31001 || { echo "B never ready"; tail -20 nodeB.log; exit 1; }
 echo "B head: $(head_of 31001)  rss: $(rss /tmp/nodeB.pid)"
@@ -82,7 +82,9 @@ curl -s -m 5 -X POST 127.0.0.1:31001/getNodeInfo -d '{}' | head -c 300; echo
 grep -acE "Syncing block|linked block|Add block|verify block" nodeB.log 2>/dev/null | sed 's/^/  nodeB sync lines: /'
 
 sep "forged block: non-witness extends A's head"
+HS=$(head_of 30001 | awk '{print $1" "$3}')
 LIVE_ADDR="/ip4/127.0.0.1/tcp/30000/p2p/$AID" LIVE_CHAIN=1020 RPC_GW="http://127.0.0.1:30001" \
+  LIVE_HEAD="$(echo $HS | cut -d" " -f1)" LIVE_HEADHASH="$(echo $HS | cut -d" " -f2)" \
   go test -tags live -count=1 ./p2p -run TestForgeBlock -v 2>&1 | tee /tmp/forge.raw | grep -aE "before head|forged block|after head|accepted_forged|PASS|FAIL|panic|HEAD CHANGED" || true
 
 sep "A after forged frames"
