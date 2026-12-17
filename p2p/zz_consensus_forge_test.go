@@ -40,11 +40,17 @@ func chainState(gw string) (chainInfo, error) {
 	if err := json.Unmarshal(b, &raw); err != nil {
 		return ci, err
 	}
-	if v, ok := raw["head_block"].(string); ok {
+	switch v := raw["head_block"].(type) {
+	case string:
 		ci.Head, _ = strconv.ParseInt(v, 10, 64)
+	case float64:
+		ci.Head = int64(v)
 	}
-	if v, ok := raw["lib_block"].(string); ok {
+	switch v := raw["lib_block"].(type) {
+	case string:
 		ci.Lib, _ = strconv.ParseInt(v, 10, 64)
+	case float64:
+		ci.Lib = int64(v)
 	}
 	ci.HeadHash, _ = raw["head_block_hash"].(string)
 	return ci, nil

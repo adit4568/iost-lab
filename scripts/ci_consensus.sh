@@ -22,19 +22,19 @@ vm:
   loglevel: ""
   maxTxLimitTime: 200
 db:
-  ldbpath: $9
+  ldbpath: ${9}
 snapshot:
   enable: false
-  filepath: $9/snapshot.tar.gz
+  filepath: ${9}/snapshot.tar.gz
 p2p:
   listenaddr: 127.0.0.1:$4
-  seednodes: [$10]
+  seednodes: [${10}]
   chainid: 1020
   version: 1
-  datapath: $8
+  datapath: ${8}
   inboundConn: 20
   outboundConn: 10
-  adminPort: 127.0.0.1:$(( $4 + 5 ))
+  adminPort: $(( $4 + 5 ))
 rpc:
   enable: true
   gatewayaddr: 127.0.0.1:$5
@@ -47,7 +47,7 @@ debug:
   listenaddr: 127.0.0.1:$7
 log:
   filelog:
-    path: $11
+    path: ${11}
     level: info
     enable: true
   consolelog:
