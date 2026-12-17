@@ -77,8 +77,10 @@ jobs:
         run: bash scripts/ci_orphanhuge.sh huge 15000 2>&1 | tee orphanhuge15k.log
       - name: orphan small Number control 15000
         run: bash scripts/ci_orphanhuge.sh small 15000 2>&1 | tee orphansmall15k.log
-      - name: orphan big 1MB payloads
+      - name: orphan big 1MB payloads (valid receipt status)
         run: bash scripts/ci_orphanhuge.sh huge 50 1000000 2>&1 | tee orphanhuge1mb.log
+      - name: orphan big 4MB payloads
+        run: bash scripts/ci_orphanhuge.sh huge 200 4000000 2>&1 | tee orphanhuge4mb.log
       - name: upload
         if: always()
         uses: actions/upload-artifact@v4
@@ -88,5 +90,6 @@ jobs:
             orphanhuge15k.log
             orphansmall15k.log
             orphanhuge1mb.log
+            orphanhuge4mb.log
             orphan_*.raw
             node.log

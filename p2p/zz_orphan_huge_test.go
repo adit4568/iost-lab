@@ -86,7 +86,7 @@ func TestOrphanHuge(t *testing.T) {
 		if sizeBytes > 0 {
 			blk.Txs = []*tx.Tx{{Time: time.Now().UnixNano(), Expiration: time.Now().UnixNano() + 1000, ChainID: uint32(chainID),
 				Actions: []*tx.Action{{Contract: "x", ActionName: "y", Data: strings.Repeat("A", sizeBytes)}}}}
-			blk.Receipts = []*tx.TxReceipt{{}}
+			blk.Receipts = []*tx.TxReceipt{{Status: &tx.Status{Code: tx.Success}}}
 		}
 		blk.CalculateHeadHash()
 		blk.Sign = kp.Sign(blk.HeadHash())
