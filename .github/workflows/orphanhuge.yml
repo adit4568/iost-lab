@@ -73,16 +73,17 @@ jobs:
           (./bin/iserver -f /tmp/iserver.yml > node.log 2>&1 & echo $! > /tmp/node.pid) ; sleep 45
           echo "--- node.log tail ---"; tail -40 node.log
           echo "--- ports ---"; ss -ltnp | head -20
-      - name: orphan huge Number
-        run: bash scripts/ci_orphanhuge.sh huge 2>&1 | tee orphanhuge.log
-      - name: orphan small Number control
-        run: bash scripts/ci_orphanhuge.sh small 2>&1 | tee orphansmall.log
+      - name: orphan huge Number 15000
+        run: bash scripts/ci_orphanhuge.sh huge 15000 2>&1 | tee orphanhuge15k.log
+      - name: orphan small Number control 15000
+        run: bash scripts/ci_orphanhuge.sh small 15000 2>&1 | tee orphansmall15k.log
       - name: upload
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: orphanhuge-logs
           path: |
-            orphanhuge.log
-            orphansmall.log
+            orphanhuge15k.log
+            orphansmall15k.log
+            orphan_*.raw
             node.log
