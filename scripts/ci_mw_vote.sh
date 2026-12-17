@@ -100,8 +100,10 @@ while :; do
     echo "both nodes progressed past block 80 normally"
     break
   fi
-  if [ $(( $(date +%s)-start )) -gt 2100 ]; then echo "timeout 35min"; break; fi
-  if [ "$AH" -lt 1190 ] && [ $(( $(date +%s)-start )) -gt 180 ]; then :; fi
+  if [ $(( $(date +%s)-start )) -gt 300 ]; then echo "timeout 5min"; break; fi
+  if [ "$AH" = "${lastA:-}" ]; then stall=$(( ${stall:-0} + 1 )); else stall=0; fi
+  lastA="$AH"
+  if [ "$stall" -ge 3 ]; then echo "STALLED at head $AH"; tail -30 nodeA.log; tail -30 nodeB.log; break; fi
 done
 
 sep "contract storage after vote epoch"

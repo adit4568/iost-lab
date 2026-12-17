@@ -72,7 +72,7 @@ class Base {
 
         this._saveWitnessInfo();
         if (bn%voteStatInterval === 0) {
-            storage.put("dbg_stat", JSON.stringify({bn: bn, p: data.parent, wc: data.parent[2], type: typeof data.parent[2], t: Date.now()}));
+            storage.put("dbg_stat", JSON.stringify({bn: bn, p: data.parent, wc: data.parent[2]}));
         }
         if (bn%voteStatInterval === 0 && data.parent[2] === false){
             this._vote();
