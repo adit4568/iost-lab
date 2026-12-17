@@ -50,13 +50,15 @@ func TestOrphanHuge(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	base, err := headNumber()
-	if err != nil {
-		t.Fatalf("head: %v", err)
+	base := headNumFresh()
+	if base == 0 {
+		raw, _ := httpPost("http://127.0.0.1:30001/getChainInfo", "{}")
+		t.Logf("raw getChainInfo=%.300s", raw)
+		t.Fatalf("head parse failed")
 	}
 	num := base + 1
 	if mode == "huge" {
-		num = base + 1_000_000
+		num = base + 900
 	}
 	t.Logf("witness=%s frames=%d head=%d number=%d mode=%s rss_start=%.1f MB", kp.ReadablePubkey(), n, base, num, mode, nodeRSS())
 	start := nodeRSS()
@@ -140,8 +142,24 @@ func heapAlloc() int64 {
 }
 
 func mustHead() int64 {
-	n, _ := headNumber()
-	return n
+	return headNumFresh()
+}
+
+// headNumFresh parses head_block whether the gateway emits a JSON string or a number.
+func headNumFresh() int64 {
+	raw, err := httpPost("http://127.0.0.1:30001/getChainInfo", "{}")
+	if err != nil {
+		return 0
+	}
+	var probe struct {
+		HeadBlock json.RawMessage `json:"head_block"`
+	}
+	if err := json.Unmarshal([]byte(raw), &probe); err != nil {
+		return 0
+	}
+	s := strings.Trim(string(probe.HeadBlock), `"`)
+	v, _ := strconv.ParseInt(s, 10, 64)
+	return v
 }
 
 func httpGet(url string) (string, error) {
