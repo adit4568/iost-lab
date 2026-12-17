@@ -8,8 +8,8 @@ IW=(./bin/iwallet -s 127.0.0.1:30002 --chain_id 1020 --account_dir /tmp/iw --exp
 rm -rf /tmp/iw; mkdir -p /tmp/iw
 sep() { echo; echo "===== $* ====="; }
 head_of() { curl -s -m 5 -X POST 127.0.0.1:30001/getChainInfo -d '{}' >/dev/null; }
-maps() { curl -s -m 8 -X POST 127.0.0.1:30001/listContractStorage -d '{"id":"token.iost","limit":200,"storageType":1}'; }
-kv() { curl -s -m 8 -X POST 127.0.0.1:30001/listContractStorage -d '{"id":"token.iost","limit":200,"storageType":0}'; }
+maps() { curl -s -m 8 -X POST 127.0.0.1:30001/listContractStorage -d '{"id":"token.iost","limit":100,"storageType":1}'; }
+kv() { curl -s -m 8 -X POST 127.0.0.1:30001/listContractStorage -d '{"id":"token.iost","limit":100,"storageType":0}'; }
 alive() { kill -0 "$(cat /tmp/node.pid)" 2>/dev/null && echo yes || echo no; }
 
 cat > /tmp/n.yml <<YML
