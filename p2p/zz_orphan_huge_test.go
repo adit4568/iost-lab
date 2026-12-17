@@ -28,9 +28,7 @@ import (
 	msgpb "github.com/iost-official/go-iost/v3/consensus/synchro/pb"
 	"github.com/iost-official/go-iost/v3/core/block"
 	"github.com/iost-official/go-iost/v3/crypto"
-	hostlib "github.com/libp2p/go-libp2p/core/host"
 	"github.com/libp2p/go-libp2p/core/network"
-	peerlib "github.com/libp2p/go-libp2p/core/peer"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -125,7 +123,7 @@ func TestOrphanHuge(t *testing.T) {
 		}
 		fmt.Printf("HEAP blockcache lines now: %d\n", kept)
 	}
-	checkSyncBlock(t, hh, pid, uint32(chainID), sample)
+	checkSyncBlock(t, st, uint32(chainID), sample)
 }
 
 func heapAlloc() int64 {
@@ -177,41 +175,27 @@ func httpGet(url string) (string, error) {
 // checkSyncBlock asks the node for an orphan block hash over the p2p SyncBlockRequest path.
 // The node answers with SyncBlockResponse only when ChainBase.GetBlockByHash finds the hash in
 // blockcache.hash2node (i.e. the orphan is still retained). No answer within 2 s = not retained.
-func checkSyncBlock(t *testing.T, hh hostlib.Host, pid peerlib.ID, chainID uint32, hashes []string) {
-	got := make(chan string, 8)
-	hh.SetStreamHandler("iostp2p/1.0", func(st network.Stream) {
-		defer st.Close()
+func checkSyncBlock(t *testing.T, st network.Stream, chainID uint32, hashes []string) {
+	for _, h := range hashes {
+		info := &msgpb.BlockInfo{Hash: common.Base58Decode(h), Number: -1}
+		b, _ := proto.Marshal(info)
+		if _, err := st.Write(liveFrame(chainID, SyncBlockRequest, b, 0)); err != nil {
+			t.Logf("RET %s write err=%v", h[:8], err)
+			continue
+		}
+		st.SetReadDeadline(time.Now().Add(3 * time.Second))
 		hdr := make([]byte, dataBegin)
 		if _, err := io.ReadFull(st, hdr); err != nil {
-			return
+			t.Logf("RET %s no response (%v)", h[:8], err)
+			continue
 		}
 		ln := binary.BigEndian.Uint32(hdr[dataLengthBegin:dataLengthEnd])
 		typ := MessageType(binary.BigEndian.Uint16(hdr[messageTypeBegin:messageTypeEnd]))
 		payload := make([]byte, ln)
 		if _, err := io.ReadFull(st, payload); err != nil {
-			return
-		}
-		got <- fmt.Sprintf("type=%s len=%d", typ.String(), ln)
-	})
-	for _, h := range hashes {
-		info := &msgpb.BlockInfo{Hash: common.Base58Decode(h), Number: -1}
-		b, _ := proto.Marshal(info)
-		st, err := hh.NewStream(context.Background(), pid, "iostp2p/1.0")
-		if err != nil {
-			t.Logf("RET %s newstream err=%v", h[:8], err)
+			t.Logf("RET %s partial (%v)", h[:8], err)
 			continue
 		}
-		if _, err := st.Write(liveFrame(chainID, SyncBlockRequest, b, 0)); err != nil {
-			t.Logf("RET %s write err=%v", h[:8], err)
-			st.Close()
-			continue
-		}
-		st.Close()
-		select {
-		case r := <-got:
-			t.Logf("RET %s RETAINED (%s)", h[:8], r)
-		case <-time.After(3 * time.Second):
-			t.Logf("RET %s not served (not retained / pruned)", h[:8])
-		}
+		t.Logf("RET %s GOT type=%s len=%d", h[:8], typ.String(), ln)
 	}
 }
