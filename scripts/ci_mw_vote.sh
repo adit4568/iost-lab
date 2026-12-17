@@ -104,6 +104,16 @@ while :; do
   if [ "$AH" -lt 1190 ] && [ $(( $(date +%s)-start )) -gt 180 ]; then :; fi
 done
 
+sep "contract storage after vote epoch"
+for port in 30001 31001; do
+  echo "-- port $port head=$(num_of $port)"
+  for key in pendingProducerList currentProducerList producerNumber; do
+    echo -n "   $key: "
+    curl -s -m 5 -X POST "127.0.0.1:$port/getContractStorage" -d "{\"id\":\"vote_producer.iost\",\"key\":\"$key\",\"field\":\"\",\"by_longest_chain\":true}" | head -c 400
+    echo
+  done
+done
+
 sep "log grep: vote/pending/witness/panic"
 for f in nodeA.log nodeB.log; do
   echo "--- $f"
