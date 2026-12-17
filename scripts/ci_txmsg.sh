@@ -37,7 +37,7 @@ debug:
 log:
   filelog:
     path: logsT
-    level: info
+    level: debug
     enable: true
   consolelog:
     level: info

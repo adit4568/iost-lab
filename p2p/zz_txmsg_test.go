@@ -6,7 +6,10 @@ package p2p
 // Run: LIVE_ADDR=... LIVE_CHAIN=1020 go test -tags live ./p2p -run TestTxMatrix -v
 
 import (
+	"io"
 	"math/rand"
+	"net/http"
+	"strings"
 	"os"
 	"strconv"
 	"testing"
@@ -31,6 +34,16 @@ func TestTxMatrix(t *testing.T) {
 	if addr == "" {
 		t.Skip("LIVE_ADDR not set")
 	}
+	rawInfo := func() string {
+		resp, err := (&http.Client{Timeout: 5 * time.Second}).Post(gw+"/getChainInfo", "application/json", strings.NewReader("{}"))
+		if err != nil {
+			return err.Error()
+		}
+		defer resp.Body.Close()
+		b, _ := io.ReadAll(resp.Body)
+		return string(b)
+	}
+	t.Logf("raw chain info: %s", rawInfo())
 	before, err := chainState(gw)
 	if err != nil {
 		t.Fatalf("chain info: %v", err)
