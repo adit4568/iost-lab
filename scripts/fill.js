@@ -3,7 +3,7 @@ class Fill {
     can_update(d) { return true }
     fillMap(key, n, payer) {
         for (let i = 0; i < n; i++) {
-            storage.mapPut(key, "f" + i, "val-" + i + "-abcdefghij0123456789");
+            storage.mapPut(key, "f" + i, "val-" + i + "-abcdefghij0123456789", payer);
         }
         return n
     }
@@ -14,3 +14,4 @@ class Fill {
         return n
     }
 }
+module.exports = Fill;
