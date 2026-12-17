@@ -10,7 +10,7 @@ rss() { awk '/VmRSS/{print $2/1024" MB"}' /proc/"$(cat $1)"/status 2>/dev/null |
 head_of() { curl -s -m 5 -X POST "127.0.0.1:$1/getChainInfo" -d '{}' | /usr/bin/env python3 -c "import sys,json;d=json.load(sys.stdin);print(d.get('head_block'),d.get('lib_block'),d.get('head_block_hash'))" 2>/dev/null; }
 wait_rpc() { for _ in $(seq 1 60); do curl -s -m 2 -X POST "127.0.0.1:$1/getChainInfo" -d '{}' | grep -q head_block && return 0; sleep 2; done; return 1; }
 
-mkcfg() { # file accid seckey p2p rpc gw grpc debug datapath ldb logs seed
+mkcfg() { # file accid seckey p2p gw grpc debug datapath ldb logs seed
 cat > "$1" <<YML
 acc:
   id: $2
@@ -28,7 +28,7 @@ snapshot:
   filepath: ${9}/snapshot.tar.gz
 p2p:
   listenaddr: 127.0.0.1:$4
-  seednodes: [${10}]
+  seednodes: [${11}]
   chainid: 1020
   version: 1
   datapath: ${8}
@@ -47,7 +47,7 @@ debug:
   listenaddr: 127.0.0.1:$7
 log:
   filelog:
-    path: ${11}
+    path: ${10}
     level: info
     enable: true
   consolelog:
