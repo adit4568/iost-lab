@@ -53,7 +53,7 @@ func TestOrphanHuge(t *testing.T) {
 	}
 	base := headNumFresh()
 	if base == 0 {
-		raw, _ := httpPost("http://127.0.0.1:30001/getChainInfo", "{}")
+		raw, _ := httpGet("http://127.0.0.1:30001/getChainInfo")
 		t.Logf("raw getChainInfo=%.300s", raw)
 		t.Fatalf("head parse failed")
 	}
@@ -148,7 +148,7 @@ func mustHead() int64 {
 
 // headNumFresh parses head_block whether the gateway emits a JSON string or a number.
 func headNumFresh() int64 {
-	raw, err := httpPost("http://127.0.0.1:30001/getChainInfo", "{}")
+	raw, err := httpGet("http://127.0.0.1:30001/getChainInfo")
 	if err != nil {
 		return 0
 	}

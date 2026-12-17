@@ -26,7 +26,7 @@ import (
 
 func httpPost(url, body string) (string, error) {
 	c := &http.Client{Timeout: 5 * time.Second}
-	resp, err := c.Post(url, "application/json", strings.NewReader(body))
+	resp, err := c.Post(url, "application/x-www-form-urlencoded", strings.NewReader(body))
 	if err != nil {
 		return "", err
 	}

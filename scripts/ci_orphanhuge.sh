@@ -9,7 +9,7 @@ MODE="${1:-huge}"
 N="${2:-3000}"
 sep() { echo; echo "===== $* ====="; }
 rss() { awk '/VmRSS/{print $2/1024" MB"}' /proc/"$(cat /tmp/node.pid)"/status 2>/dev/null || echo dead; }
-headn() { curl -s -m 5 -X POST 127.0.0.1:30001/getChainInfo -d '{}' | python3 -c "import sys,json;print(json.load(sys.stdin).get('head_block'))" 2>/dev/null; }
+headn() { curl -s -m 5 http://127.0.0.1:30001/getChainInfo | python3 -c "import sys,json;print(json.load(sys.stdin).get('head_block'))" 2>/dev/null; }
 nid() { curl -s -m 5 -X POST 127.0.0.1:30001/getNodeInfo -d '{}' | python3 -c "import sys,json;print(json.load(sys.stdin)['network']['id'])" 2>/dev/null; }
 
 sep "node (mode=$MODE n=$N)"
