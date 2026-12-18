@@ -1,0 +1,85 @@
+name: sybil
+on:
+  workflow_dispatch:
+  push:
+    branches: [lab]
+
+jobs:
+  sybil:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 'stable'
+      - name: deps
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq build-essential curl jq
+      - name: build iserver
+        run: |
+          export CGO_ENABLED=1
+          export CGO_CFLAGS="-I$PWD/vm/v8vm/v8/include/_linux_amd64"
+          export CGO_LDFLAGS="-L$PWD/vm/v8vm/v8/libv8/_linux_amd64 -Wl,-rpath,$PWD/vm/v8vm/v8/libv8/_linux_amd64"
+          mkdir -p bin
+          go build -o bin/iserver ./cmd/iserver
+          go build -o bin/iwallet ./cmd/iwallet
+      - name: boot local chain
+        run: |
+          mkdir -p logs storage p2p
+          export LD_LIBRARY_PATH=$PWD/vm/v8vm/v8/libv8/_linux_amd64
+          cat > /tmp/iserver.yml <<'YML'
+          acc:
+            id: producer000
+            seckey: 1rANSfcRzr4HkhbUFZ7L1Zp69JZZHiDDq5v7dNSbbEqeU4jxy3fszV4HGiaLQEyqVpS1dKT9g7zCVRxBVzuiUzB
+            algorithm: ed25519
+          genesis: config/genesis
+          vm:
+            jspath: vm/v8vm/v8/libjs/
+            loglevel: ""
+            maxTxLimitTime: 200
+          db:
+            ldbpath: storage/
+          snapshot:
+            enable: false
+            filepath: storage/snapshot.tar.gz
+          p2p:
+            listenaddr: 127.0.0.1:30000
+            seednodes:
+            chainid: 1020
+            version: 1
+            datapath: p2p/
+            inboundConn: 20
+            outboundConn: 10
+            adminPort: 127.0.0.1:30005
+          rpc:
+            enable: true
+            gatewayaddr: 127.0.0.1:30001
+            grpcaddr: 127.0.0.1:30002
+            trytx: true
+            exectx: true
+            allowOrigins:
+              - "*"
+          debug:
+            listenaddr: 0.0.0.0:30003
+          log:
+            filelog:
+              path: logs/
+              level: info
+              enable: true
+            consolelog:
+              level: info
+              enable: true
+          YML
+          (./bin/iserver -f /tmp/iserver.yml > node.log 2>&1 & echo $! > /tmp/node.pid) ; sleep 45
+          echo "--- node.log tail ---"; tail -40 node.log
+          echo "--- ports ---"; ss -ltnp | head -20
+      - name: sybil height stall
+        run: bash scripts/ci_sybil.sh 2>&1 | tee sybil.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sybil-logs
+          path: |
+            sybil.log
+            node.log
