@@ -73,8 +73,8 @@ jobs:
           (./bin/iserver -f /tmp/iserver.yml > node.log 2>&1 & echo $! > /tmp/node.pid) ; sleep 45
           echo "--- node.log tail ---"; tail -40 node.log
           echo "--- ports ---"; ss -ltnp | head -20
-      - name: fill 1800 x 4MB (push toward OOM)
-        run: bash scripts/ci_orphanhuge.sh huge 1800 4000000 2>&1 | tee filloom.log
+      - name: fill 2600 x 4MB (push toward OOM)
+        run: bash scripts/ci_orphanhuge.sh huge 2600 4000000 2>&1 | tee filloom2.log
       - name: check alive after filloom
         run: |
           echo "--- alive? ---"; kill -0 "$(cat /tmp/node.pid)" 2>/dev/null && echo yes || echo no
@@ -84,7 +84,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: filloom-logs
+          name: filloom2.logs
           path: |
-            filloom.log
+            filloom2.log
             node.log
