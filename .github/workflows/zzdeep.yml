@@ -1,0 +1,83 @@
+name: zzdeep
+on:
+  workflow_dispatch:
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 'stable'
+      - name: deps
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq build-essential
+      - name: fuzz
+        run: bash scripts/ci_zzfuzz.sh 2>&1 | tee zzfuzz.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zzfuzz-logs
+          path: zzfuzz.log
+
+  race:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 'stable'
+      - name: deps
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq build-essential curl jq
+      - name: build
+        run: |
+          export CGO_ENABLED=1
+          export CGO_CFLAGS="-I$PWD/vm/v8vm/v8/include/_linux_amd64"
+          export CGO_LDFLAGS="-L$PWD/vm/v8vm/v8/libv8/_linux_amd64 -Wl,-rpath,$PWD/vm/v8vm/v8/libv8/_linux_amd64"
+          mkdir -p bin
+          go build -race -o bin/iserver-race ./cmd/iserver
+          go build -o bin/iwallet ./cmd/iwallet
+          ls -l bin
+      - name: race run
+        run: bash scripts/ci_zzrace.sh 2>&1 | tee zzrace.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zzrace-logs
+          path: |
+            zzrace.log
+            nodeRA.log
+            nodeRB.log
+            /tmp/txr_*.log
+
+  econ:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 'stable'
+      - name: deps
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq build-essential curl jq
+      - name: build
+        run: |
+          export CGO_ENABLED=1
+          export CGO_CFLAGS="-I$PWD/vm/v8vm/v8/include/_linux_amd64"
+          export CGO_LDFLAGS="-L$PWD/vm/v8vm/v8/libv8/_linux_amd64 -Wl,-rpath,$PWD/vm/v8vm/v8/libv8/_linux_amd64"
+          mkdir -p bin
+          go build -o bin/iserver ./cmd/iserver
+          go build -o bin/iwallet ./cmd/iwallet
+      - name: econ run
+        run: bash scripts/ci_zzecon.sh 2>&1 | tee zzecon.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zzecon-logs
+          path: |
+            zzecon.log
+            nodeE.log
