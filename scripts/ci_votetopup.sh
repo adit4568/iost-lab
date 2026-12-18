@@ -98,7 +98,10 @@ sep "contract balance AFTER legit topup"
 bal vote_producer.iost
 
 sep "attacker getVoterBonus BEFORE exploit"
-timeout 120 "${IW[@]}" call vote_producer.iost getVoterBonus '["atk00000"]' --account atk00000 2>&1 | tail -5
+timeout 120 "${IW[@]}" call vote_producer.iost getVoterBonus '["atk00000"]' --account atk00000 2>&1 | head -40
+
+sep "CONTROL: attacker calls topupVoterBonus with payer=admin (non-signer) must fail"
+timeout 120 "${IW[@]}" call vote_producer.iost topupVoterBonus '["producer000","1","admin"]' --account atk00000 2>&1 | grep -aE "statusCode|message" | head -3
 
 sep "EXPLOIT: attacker calls topupVoterBonus producer000 10 vote_producer.iost (payer = contract itself, no payment)"
 timeout 120 "${IW[@]}" call vote_producer.iost topupVoterBonus '["producer000","10","vote_producer.iost"]' --account atk00000 2>&1 | grep -aE "statusCode|message" | head -3
@@ -109,7 +112,7 @@ sep "contract balance AFTER exploit (unchanged)"
 bal vote_producer.iost
 
 sep "attacker getVoterBonus AFTER exploit"
-timeout 120 "${IW[@]}" call vote_producer.iost getVoterBonus '["atk00000"]' --account atk00000 2>&1 | tail -5
+timeout 120 "${IW[@]}" call vote_producer.iost getVoterBonus '["atk00000"]' --account atk00000 2>&1 | head -40
 
 sep "EXPLOIT: attacker voterWithdraw(atk00000)"
 timeout 120 "${IW[@]}" call vote_producer.iost voterWithdraw '["atk00000"]' --account atk00000 2>&1 | grep -aE "statusCode|message" | head -3
@@ -120,7 +123,7 @@ bal atk00000
 bal admin
 
 sep "CONTROL: admin getVoterBonus after drain (its share was stolen)"
-timeout 120 "${IW[@]}" call vote_producer.iost getVoterBonus '["admin"]' --account admin 2>&1 | tail -5
+timeout 120 "${IW[@]}" call vote_producer.iost getVoterBonus '["admin"]' --account admin 2>&1 | head -40
 sep "CONTROL: admin voterWithdraw should fail (contract empty)"
 timeout 120 "${IW[@]}" call vote_producer.iost voterWithdraw '["admin"]' --account admin 2>&1 | grep -aE "statusCode|message" | head -3
 
