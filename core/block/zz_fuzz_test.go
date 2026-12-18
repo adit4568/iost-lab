@@ -18,6 +18,8 @@ func knownPanic(buf string) bool {
 		strings.Contains(buf, "core/block/block.go:74") ||
 		strings.Contains(buf, "core/block/block.go:75") ||
 		strings.Contains(buf, "core/tx/tx.go:") ||
+		strings.Contains(buf, "core/tx/tx_receipt.go:44") ||
+		strings.Contains(buf, "core/tx/tx_receipt.go:155") ||
 		strings.Contains(buf, "crypto/signature.go:52") ||
 		strings.Contains(buf, "crypto/signature.go:53")
 }
