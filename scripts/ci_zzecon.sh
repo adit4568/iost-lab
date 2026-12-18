@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Deep round: token accounting invariants on a local node.
-# create -> issue -> transfer -> transferFreeze -> destroy -> updateTotalSupply
-# invariant checked after each step: sum(balances+frozen) == currentSupply.
+# Deep round: token accounting invariants on a local node (token.iost v1.0.6).
+# create -> issue -> transfer -> transferFreeze -> destroy; invariant:
+# sum(balances + frozen) == current_supply, checked after each step.
 set -u
 export LD_LIBRARY_PATH="$PWD/vm/v8vm/v8/libv8/_linux_amd64"
 ADMIN_KEY="K1AqHEnk8Y4PEeY2UzyQJEUUgFhDK21tUGsoG49Mrqgx8n69iMWR91UdDYeAr6tWotNEtdSeNiiqguJwZNVP4sB"
 IW=(./bin/iwallet -s 127.0.0.1:30002 --chain_id 1020 --account_dir /tmp/iwe --expiration 90)
 rm -rf /tmp/iwe; mkdir -p /tmp/iwe
 sep() { echo; echo "===== $* ====="; }
-RPC() { curl -s -m 10 -X POST "127.0.0.1:30001/$1" -d "$2"; }
+RPC() { curl -s -m 10 "127.0.0.1:30001/$1"; }
 tx() { "${IW[@]}" call "$1" "$2" "$3" --account admin 2>&1 | tail -2; }
 
 cat > /tmp/econ.yml <<YML
@@ -61,9 +61,9 @@ timeout 120 "${IW[@]}" account create plain000 --account admin --initial_balance
 sleep 2
 
 show() {
-  echo "-- tokenInfo: $(RPC "getTokenInfo?symbol=tcash&by_longest_chain=true" '' | jq -c '{total:.total_supply_float,supply:.current_supply_float,dec:.decimal}' 2>/dev/null)"
-  echo "-- bal admin : $(RPC "getTokenBalance?account=admin&token=tcash&by_longest_chain=true" '' | jq -c '.balances' 2>/dev/null)"
-  echo "-- bal plain : $(RPC "getTokenBalance?account=plain000&token=tcash&by_longest_chain=true" '' | jq -c '.balances' 2>/dev/null)"
+  echo "-- tokenInfo: $(RPC "getTokenInfo/tcash/true" | jq -c '{total:.total_supply_float,supply:.current_supply_float,dec:.decimal}' 2>/dev/null)"
+  echo "-- bal admin : $(RPC "getTokenBalance/admin/tcash/true" | jq -c '{balance:.balance,frozen:.frozen_balances}' 2>/dev/null)"
+  echo "-- bal plain : $(RPC "getTokenBalance/plain000/tcash/true" | jq -c '{balance:.balance,frozen:.frozen_balances}' 2>/dev/null)"
 }
 
 sep "1 create tcash (total 1000, dec 8)"
@@ -89,17 +89,12 @@ sleep 3; show
 
 sep "6 negative tests (must fail)"
 echo "issue beyond total:"; tx token.iost issue '["tcash","admin","99999"]'
-echo "updateTotalSupply below supply:"; tx token.iost updateTotalSupply '["tcash",10]'
-echo "destroy > balance:"; tx token.iost destroy '["tcash","plain000","999999"]'
+echo "duplicate create:"; tx token.iost create '["tcash","admin",1000,{"decimal":8}]'
+echo "destroy > balance:"; tx token.iost destroy '["tcash","admin","999999"]'
 sleep 3
 
-sep "7 updateTotalSupply 200 (allowed, >= supply)"
-tx token.iost updateTotalSupply '["tcash",200]'
-sleep 3; show
-
-sep "8 accounting readout"
-python3 - <<'PY' || true
-PY
+sep "7 final accounting readout"
+show
 echo "node alive: $(kill -0 $(cat /tmp/nodeE.pid) 2>/dev/null && echo yes || echo no)"
 grep -aiE "^panic:|SIGSEGV" nodeE.log | head -5
 kill $(cat /tmp/nodeE.pid) 2>/dev/null || true

@@ -59,7 +59,7 @@ echo "peer id: $PEER"
 if [ -z "$PEER" ] || [ "$PEER" = "null" ]; then echo "NO PEER ID"; tail -20 nodeRA.log; exit 1; fi
 
 # fresh ed25519 key for node B
-./bin/iwallet key --algorithm ed25519 > /tmp/keyB.json 2>/dev/null || true
+./bin/iwallet key --sign_algo ed25519 > /tmp/keyB.json 2>/dev/null || true
 KEYB=$(jq -r '.Seckey // empty' /tmp/keyB.json 2>/dev/null)
 if [ -z "$KEYB" ]; then cat /tmp/keyB.json; KEYB="1rANSfcRzr4HkhbUFZ7L1Zp69JZZHiDDq5v7dNSbbEqeU4jxy3fszV4HGiaLQEyqVpS1dKT9g7zCVRxBVzuiUzB"; fi
 echo "keyB=${KEYB:0:10}..."
@@ -78,7 +78,7 @@ db:
 p2p:
   listenaddr: 127.0.0.1:30010
   seednodes:
-    - "/ip4/127.0.0.1/tcp/30000/p2p/$PEER"
+    - "/ip4/127.0.0.1/tcp/30000/ipfs/$PEER"
   chainid: 1020
   version: 1
   datapath: p2pRB
@@ -109,7 +109,14 @@ rm -rf storageRB p2pRB logsRB; mkdir -p storageRB p2pRB logsRB
 for _ in $(seq 1 90); do curl -s -m 2 -X POST 127.0.0.1:30011/getChainInfo -d '{}' | grep -q head_block && break; sleep 2; done
 sleep 10
 sep "B info (peer count expected > 0)"
-curl -s -m 5 -X POST 127.0.0.1:30011/getNodeInfo -d '{}' | jq -c '{id:.network.id, peers:.network.peer_count, head:.chain_info.head_block}' 2>/dev/null || curl -s -m 5 -X POST 127.0.0.1:30011/getNodeInfo -d '{}' | head -c 400; echo
+for _ in $(seq 1 20); do
+  PC=$(curl -s -m 5 -X POST 127.0.0.1:30011/getNodeInfo -d '{}' | jq -r '.network.peer_count' 2>/dev/null)
+  if [ "${PC:-0}" -gt 0 ] 2>/dev/null; then break; fi
+  sleep 3
+done
+curl -s -m 5 -X POST 127.0.0.1:30011/getNodeInfo -d '{}' | jq -c '{id:.network.id, peers:.network.peer_count}' 2>/dev/null
+echo "A head: $(curl -s -m 5 -X POST 127.0.0.1:30001/getChainInfo -d '{}' | jq -r '.head_block')"
+echo "B head: $(curl -s -m 5 -X POST 127.0.0.1:30011/getChainInfo -d '{}' | jq -r '.head_block')"
 
 sep "fund admin + plain000 on A"
 "${IW[@]}" -s 127.0.0.1:30002 account import admin "$ADMIN_KEY" 2>&1 | tail -1
