@@ -1,0 +1,9 @@
+{
+  "lang": "javascript",
+  "version": "1.0.0",
+  "abi": [
+    {"name": "ctrl", "args": ["number"], "payment": 0, "cost_limit": [1, 1, 1], "price_limit": 1},
+    {"name": "ev", "args": ["number"], "payment": 0, "cost_limit": [1, 1, 1], "price_limit": 1},
+    {"name": "evloop", "args": ["number"], "payment": 0, "cost_limit": [1, 1, 1], "price_limit": 1}
+  ]
+}
