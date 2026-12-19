@@ -1,0 +1,9 @@
+{
+  "lang": "javascript",
+  "version": "1.0.0",
+  "abi": [
+    {"name": "jb1", "args": ["number", "number"], "payment": 0, "cost_limit": [1, 1, 1], "price_limit": 1},
+    {"name": "jb2", "args": ["number", "number"], "payment": 0, "cost_limit": [1, 1, 1], "price_limit": 1},
+    {"name": "jb3", "args": ["number", "number"], "payment": 0, "cost_limit": [1, 1, 1], "price_limit": 1}
+  ]
+}
