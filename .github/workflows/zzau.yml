@@ -29,4 +29,4 @@ jobs:
           name: zzau-logs
           path: |
             zzau.log
-            nodeBI.log
+            nodeAU.log
