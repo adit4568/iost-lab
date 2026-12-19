@@ -69,7 +69,7 @@ sleep 3
 callone() { # size count
   local size=$1 count=$2
   local out h rc
-  out=$(timeout 300 "${IW[@]}" call "$CON" rec "[$size,$count]" --account admin --gas_limit 10000000 2>&1)
+  out=$(timeout 300 "${IW[@]}" call "$CON" rec "[$size,$count]" --account admin --gas_limit 4000000 2>&1)
   h=$(echo "$out" | grep -oE 'The transaction hash is: [A-Za-z0-9]+' | awk '{print $NF}')
   echo "--- rec size=$size count=$count hash=$h"
   echo "$out" | grep -aE "statusCode|message|ERROR|SUCCESS" | head -4
