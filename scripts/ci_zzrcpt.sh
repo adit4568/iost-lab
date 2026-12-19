@@ -106,6 +106,10 @@ sep "1000 bytes x10"
 callone 1000 10
 sep "1000 bytes x100"
 callone 1000 100
+sep "9000 bytes x100"
+callone 9000 100
+sep "1000 bytes x1000"
+callone 1000 1000
 
 sep "node alive? $(kill -0 $(cat /tmp/nodeR.pid) 2>/dev/null && echo yes || echo no)"
 kill $(cat /tmp/nodeR.pid) 2>/dev/null || true
