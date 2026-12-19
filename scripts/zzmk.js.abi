@@ -1,0 +1,11 @@
+{
+  "lang": "javascript",
+  "version": "1.0.0",
+  "abi": [
+    {"name": "fill", "args": ["number"], "payment": 0, "cost_limit": [1, 1, 1], "price_limit": 1},
+    {"name": "mk", "args": [], "payment": 0, "cost_limit": [1, 1, 1], "price_limit": 1},
+    {"name": "gmkc", "args": [], "payment": 0, "cost_limit": [1, 1, 1], "price_limit": 1},
+    {"name": "gmkl", "args": [], "payment": 0, "cost_limit": [1, 1, 1], "price_limit": 1},
+    {"name": "loop", "args": ["number"], "payment": 0, "cost_limit": [1, 1, 1], "price_limit": 1}
+  ]
+}
