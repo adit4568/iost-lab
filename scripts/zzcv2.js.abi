@@ -1,0 +1,10 @@
+{
+  "lang": "javascript",
+  "version": "1.0.0",
+  "abi": [
+    {"name": "base", "args": ["number"], "payment": 0, "cost_limit": [1, 1, 1], "price_limit": 1},
+    {"name": "vf", "args": ["number"], "payment": 0, "cost_limit": [1, 1, 1], "price_limit": 1},
+    {"name": "vfl", "args": ["number", "number"], "payment": 0, "cost_limit": [1, 1, 1], "price_limit": 1},
+    {"name": "vpl", "args": ["number", "number"], "payment": 0, "cost_limit": [1, 1, 1], "price_limit": 1}
+  ]
+}
