@@ -1,0 +1,8 @@
+{
+  "lang": "javascript",
+  "version": "1.0.0",
+  "abi": [
+    {"name": "fx", "args": ["number"], "payment": 0, "cost_limit": [1, 1, 1], "price_limit": 1},
+    {"name": "pr", "args": ["number"], "payment": 0, "cost_limit": [1, 1, 1], "price_limit": 1}
+  ]
+}
