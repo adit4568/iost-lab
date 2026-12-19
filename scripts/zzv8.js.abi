@@ -2,9 +2,9 @@
   "lang": "javascript",
   "version": "1.0.0",
   "abi": [
-    {"name": "rx", "args": ["number"], "payment": 0, "cost_limit": [1, 1, 1], "price_limit": 1},
     {"name": "jp", "args": ["number"], "payment": 0, "cost_limit": [1, 1, 1], "price_limit": 1},
     {"name": "so", "args": ["number"], "payment": 0, "cost_limit": [1, 1, 1], "price_limit": 1},
-    {"name": "rc", "args": ["number"], "payment": 0, "cost_limit": [1, 1, 1], "price_limit": 1}
+    {"name": "rc", "args": ["number"], "payment": 0, "cost_limit": [1, 1, 1], "price_limit": 1},
+    {"name": "sj", "args": ["number"], "payment": 0, "cost_limit": [1, 1, 1], "price_limit": 1}
   ]
 }

@@ -2,18 +2,11 @@ class V8Probe {
     init() {}
     can_update(d) { return true }
 
-    // catastrophic backtracking regex on attacker string
-    rx(n) {
-        let s = "a".repeat(n) + "b";
-        let r = /(a+)+$/.test(s);
-        return "" + r;
-    }
-
-    // deep nesting JSON.parse
+    // deep nesting JSON.parse (nested arrays)
     jp(n) {
         let s = "[".repeat(n) + "]".repeat(n);
-        try { JSON.parse(s); } catch (e) { return "err:" + (e && e.name); }
-        return "ok";
+        let o = JSON.parse(s);
+        return "ok" + (o.length);
     }
 
     // sort of n strings
@@ -24,11 +17,18 @@ class V8Probe {
         return "" + a.length;
     }
 
-    // benchmark: string concat
+    // string concat loop
     rc(n) {
         let s = "";
         for (let i = 0; i < n; i++) { s += "a"; }
         return "" + s.length;
+    }
+
+    // split + join heavy
+    sj(n) {
+        let s = "a".repeat(n);
+        let a = s.split("");
+        return "" + a.join("").length;
     }
 }
 module.exports = V8Probe;

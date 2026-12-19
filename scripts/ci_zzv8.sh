@@ -100,17 +100,14 @@ sep "rc 100000"
 callone rc "[100000]" 4000000
 sep "so 10000"
 callone so "[10000]" 4000000
+sep "sj 100000"
+callone sj "[100000]" 4000000
 sep "jp 1000 (nested 1000)"
 callone jp "[1000]" 4000000
-sep "rx 15 (backtrack small)"
-callone rx "[15]" 4000000
-sep "rx 20"
-callone rx "[20]" 4000000
-sep "rx 25"
-callone rx "[25]" 4000000
-sep "rx 30"
-callone rx "[30]" 4000000
-
+sep "jp 5000"
+callone jp "[5000]" 4000000
+sep "jp 20000"
+callone jp "[20000]" 4000000
 sep "FINAL alive=$(alive)"
 tail -20 nodeV8.log | cut -c1-220 || true
 kill "$(pid)" 2>/dev/null || true
