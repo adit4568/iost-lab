@@ -1,0 +1,11 @@
+{
+  "lang": "javascript",
+  "version": "1.0.0",
+  "abi": [
+    {"name": "rt", "args": [], "payment": 0, "cost_limit": [1, 1, 1], "price_limit": 1},
+    {"name": "mp", "args": [], "payment": 0, "cost_limit": [1, 1, 1], "price_limit": 1},
+    {"name": "badkey", "args": [], "payment": 0, "cost_limit": [1, 1, 1], "price_limit": 1},
+    {"name": "bigkey", "args": [], "payment": 0, "cost_limit": [1, 1, 1], "price_limit": 1},
+    {"name": "badmapkey", "args": [], "payment": 0, "cost_limit": [1, 1, 1], "price_limit": 1}
+  ]
+}
