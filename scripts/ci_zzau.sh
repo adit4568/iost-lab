@@ -63,21 +63,21 @@ authjson() { # id
     -d "{\"id\":\"auth.iost\",\"key\":\"auth\",\"field\":\"$1\",\"byField\":\"$1\",\"by_longest_chain\":true}" | head -c 600; echo
 }
 
-sep "control: assign weight 100"
-OUT=$("${IW[@]}" call auth.iost assignPermission '["admin","active","zzzq",100]' --account admin --gas_limit 4000000 2>&1); echo "$OUT" | tail -5
+sep "control: assign weight 100 (signers admin@owner)"
+OUT=$("${IW[@]}" call auth.iost assignPermission '["admin","active","zzzq",100]' --account admin --signers "admin@owner" --gas_limit 4000000 2>&1); echo "$OUT" | tail -5
 sleep 4; echo "alive=$(kill -0 "$(pid)" 2>/dev/null && echo yes || echo no) head=$(head_blk)"
 authjson admin
 
 sep "step1: assign weight 9223372036854775807 (max int64)"
-OUT=$("${IW[@]}" call auth.iost assignPermission '["admin","active","zzzq2",9223372036854775807]' --account admin --gas_limit 4000000 2>&1); echo "$OUT" | tail -8
+OUT=$("${IW[@]}" call auth.iost assignPermission '["admin","active","zzzq2",9223372036854775807]' --account admin --signers "admin@owner" --gas_limit 4000000 2>&1); echo "$OUT" | tail -8
 H=$(echo "$OUT" | grep -oE 'The transaction hash is: [A-Za-z0-9]+' | awk '{print $NF}')
 sleep 4
 echo "alive=$(kill -0 "$(pid)" 2>/dev/null && echo yes || echo no) head=$(head_blk)"
 [ -n "${H:-}" ] && curl -s -m 20 "http://127.0.0.1:30001/getTxReceiptByTxHash/$H" | head -c 400; echo
 authjson admin
 
-sep "step2: any tx that requireAuth(admin) -- assignPermission again"
-OUT=$("${IW[@]}" call auth.iost assignPermission '["admin","active","zzzq3",50]' --account admin --gas_limit 4000000 2>&1); echo "$OUT" | tail -8
+sep "step2: token.iost transfer from admin -> requireAuth(admin,\"transfer\") -> ReadAuth"
+OUT=$("${IW[@]}" call token.iost transfer '["iost","admin","producer000","1",""]' --account admin --gas_limit 4000000 2>&1); echo "$OUT" | tail -8
 sleep 4
 echo "alive=$(kill -0 "$(pid)" 2>/dev/null && echo yes || echo no) head=$(head_blk)"
 authjson admin
