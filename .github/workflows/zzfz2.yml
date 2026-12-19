@@ -1,0 +1,16 @@
+name: zzfz2
+on:
+  workflow_dispatch:
+jobs:
+  zzfz2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 'stable'
+      - name: fuzz crypto signature
+        run: |
+          cd crypto
+          go test -run=XXX -fuzz=FuzzSignatureVerify -fuzztime=40s -v 2>&1 | tail -40
