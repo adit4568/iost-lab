@@ -6,9 +6,11 @@ ADMIN_KEY="K1AqHEnk8Y4PEeY2UzyQJEUUgFhDK21tUGsoG49Mrqgx8n69iMWR91UdDYeAr6tWotNEt
 PROD_KEY="1rANSfcRzr4HkhbUFZ7L1Zp69JZZHiDDq5v7dNSbbEqeU4jxy3fszV4HGiaLQEyqVpS1dKT9g7zCVRxBVzuiUzB"
 IW=(./bin/iwallet -s 127.0.0.1:30002 --chain_id 1020 --account_dir /tmp/iwS --expiration 90)
 rm -rf /tmp/iwS; mkdir -p /tmp/iwS
-NODE_PID=/tmp/nodeS.pid
+PIDF=/tmp/nodeS.pid
 sep() { echo; echo "===== $* ====="; }
-rss() { awk '/VmRSS/{print int($2/1024)" MB"}' /proc/"$NODE_PID"/status 2>/dev/null || echo "NA"; }
+pid() { cat "$PIDF" 2>/dev/null; }
+rss() { awk '/VmRSS/{printf "%.0f MB", $2/1024}' /proc/"$(pid)"/status 2>/dev/null || echo NA; }
+hwm() { awk '/VmHWM/{printf "%.0f MB", $2/1024}' /proc/"$(pid)"/status 2>/dev/null || echo NA; }
 
 cat > /tmp/str.yml <<YML
 acc:
@@ -50,9 +52,10 @@ log:
     enable: true
 YML
 rm -rf storageS p2pS logsS; mkdir -p storageS p2pS logsS
-(./bin/iserver -f /tmp/str.yml > nodeS.log 2>&1 & echo $! > "$NODE_PID")
+(./bin/iserver -f /tmp/str.yml > nodeS.log 2>&1 & echo $! > "$PIDF")
 for _ in $(seq 1 60); do curl -s -m 2 -X POST 127.0.0.1:30001/getChainInfo -d '{}' | grep -q head_block && break; sleep 2; done
 sleep 6
+echo "BOOT RSS: $(rss)  HWM: $(hwm)"
 "${IW[@]}" account import admin "$ADMIN_KEY" 2>&1 | tail -1
 "${IW[@]}" account import producer000 "$PROD_KEY" 2>&1 | tail -1
 "${IW[@]}" sys gas-pledge 200 --account admin 2>&1 | tail -1
@@ -69,7 +72,7 @@ sleep 3
 callone() { # name args gaslimit
   local name=$1 args=$2 gl=$3
   local out h rc
-  echo "--- RSS before: $(rss)"
+  echo "--- RSS before: $(rss)  HWM: $(hwm)"
   out=$(timeout 300 "${IW[@]}" call "$CON" "$name" "$args" --account admin --gas_limit "$gl" 2>&1)
   h=$(echo "$out" | grep -oE 'The transaction hash is: [A-Za-z0-9]+' | awk '{print $NF}')
   echo "--- $name $args gl=$gl hash=$h"
@@ -88,22 +91,23 @@ except Exception as e:
 "
   fi
   sleep 2
-  echo "--- alive: $(kill -0 "$NODE_PID" 2>/dev/null && echo yes || echo no)  RSS after: $(rss)"
+  echo "--- alive: $(kill -0 "$(pid)" 2>/dev/null && echo yes || echo no)  RSS after: $(rss)  HWM: $(hwm)"
 }
 
 sep "baseline small"
 callone rep "[1000]" 1000000
 sep "one 400M-byte repeat (gaslimit 1,000,000)"
 callone rep "[400000000]" 1000000
-sep "loop 3 x 300M (keep alive)"
-callone loop "[3,300000000]" 1000000
-sep "loop 6 x 300M (if node survived)"
-callone loop "[6,300000000]" 1000000
+sep "second 400M repeat (retained?)"
+callone rep "[400000000]" 1000000
+sep "third 400M repeat"
+callone rep "[400000000]" 1000000
+sep "max-size 510M repeat"
+callone rep "[510000000]" 1000000
+sep "loop 20 x 100M"
+callone loop "[20,100000000]" 1000000
 
-sep "short strings repeat 100x10M"
-callone loop "[100,10000000]" 1000000
-
-sep "node alive? $(kill -0 "$NODE_PID" 2>/dev/null && echo yes || echo no)"
+sep "node alive? $(kill -0 "$(pid)" 2>/dev/null && echo yes || echo no)  RSS $(rss)  HWM $(hwm)"
 tail -30 nodeS.log | cut -c1-200 || true
-kill "$(cat "$NODE_PID")" 2>/dev/null || true
+kill "$(pid)" 2>/dev/null || true
 echo "===== ZZSTR DONE ====="
