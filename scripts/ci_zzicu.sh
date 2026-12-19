@@ -103,4 +103,27 @@ curl -s -m 5 -X POST 127.0.0.1:30001/getChainInfo -d '{}' | head -c 200; echo
 sep "nodeICU.log tail"
 tail -25 nodeICU.log | cut -c1-240
 echo "--- pid=$(pid) alive=$(alive)"
+sep "===== PHASE 2: fresh account plain000 (no role) ====="
+(./bin/iserver -f /tmp/icu.yml > nodeICU2.log 2>&1 & echo $! > "$PIDF")
+for _ in $(seq 1 60); do
+  curl -s -m 2 -X POST 127.0.0.1:30001/getChainInfo -d '{}' | grep -q head_block && break; sleep 2
+done
+sleep 4
+"${IW[@]}" account create plain000 --account admin --initial_balance 100 --initial_gas_pledge 60 --initial_ram 20000 2>&1 | tail -2
+sleep 3
+sep "publish IcuProbe as plain000"
+OUT=$("${IW[@]}" publish scripts/zzicu.js scripts/zzicu.js.abi --account plain000 2>&1)
+echo "$OUT" | tail -4
+CON=$(echo "$OUT" | grep -o 'Contract[1-9A-HJ-NP-Za-km-z]\{20,\}' | tail -1)
+echo "CON2=$CON"
+sleep 3
+sep "plain000 control ok"
+callone ok "[]" 4000000
+sep "plain000 trigger nls"
+callone nls "[]" 4000000
+sep "phase2 post-crash alive=$(alive) getChainInfo:"
+curl -s -m 5 -X POST 127.0.0.1:30001/getChainInfo -d '{}' | head -c 200; echo
+sep "nodeICU2.log fatal lines"
+grep -a -n "Fatal\|ICU\|V8_Fatal" nodeICU2.log | head -8
+
 echo "===== ZZICU DONE ====="

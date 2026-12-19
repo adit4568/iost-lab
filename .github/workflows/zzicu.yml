@@ -30,3 +30,4 @@ jobs:
           path: |
             zzicu.log
             nodeICU.log
+            nodeICU2.log
