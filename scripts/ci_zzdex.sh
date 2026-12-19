@@ -7,7 +7,7 @@ IW=(./bin/iwallet -s 127.0.0.1:30002 --chain_id 1020 --account_dir /tmp/iwdex --
 rm -rf /tmp/iwdex; mkdir -p /tmp/iwdex
 sep() { echo; echo "===== $* ====="; }
 RPC() { curl -s -m 10 "127.0.0.1:30001/$1"; }
-tx() { "${IW[@]}" call "$1" "$2" "$3" --account admin 2>&1 | grep -oE '"statusCode": "[A-Z_]+"|"message": "[^"]{0,100}' | head -3 | tr '\n' ' '; echo; }
+tx() { local out; out=$("${IW[@]}" call "$1" "$2" "$3" --account admin --gas_limit 300000 2>&1); echo "$out" | tr '\n' ' ' | cut -c1-700; echo; }
 bal() { RPC "getTokenBalance/$1/$2/true" | python3 -c "import sys,json;print(json.load(sys.stdin).get('balance'))" 2>/dev/null; }
 
 cat > /tmp/dex.yml <<YML
