@@ -76,18 +76,19 @@ callone() { # size count
   if [ -n "${h:-}" ]; then
     sleep 3
     local r=$(curl -s -m 15 -X POST 127.0.0.1:30001/getTxReceiptByTxHash -d "{\"hash\":\"$h\"}")
-    echo "$r" | grep -o '"gasUsage":[0-9]*' | head -1
-    echo "$r" | grep -o '"statusCode":"[A-Z_]*"\|"status_code":[0-9]*' | head -2
+    echo "RAW400: ${r:0:400}"
     echo "$r" | python3 -c "
 import sys,json
 try:
     d=json.load(sys.stdin)
-    rc=d.get('receipts',[])
-    print('receipt_count',len(rc),'content_lens',[len(x.get('content','')) for x in rc][:3])
-    print('gas_usage',d.get('gas_usage',d.get('gasUsage')))
+    print('KEYS', sorted(d.keys()))
+    print('GAS', d.get('gas_usage'))
+    rc=d.get('receipts',[]) or []
+    print('rcpts', len(rc), [len(x.get('content','')) for x in rc][:3])
 except Exception as e:
-    print('parse err',e)
+    print('parse err', e)
 "
+    "${IW[@]}" receipt "$h" 2>&1 | grep -aE "gas_usage|status_code|content" | head -6
   fi
 }
 
