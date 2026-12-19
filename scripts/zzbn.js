@@ -2,18 +2,20 @@ class BnProbe {
     init() {}
     can_update(d) { return true }
 
-    // toFixed is wrapped with incr(20 + this.length*4) - the dp argument is not charged
-    fx(d) {
-        let x = new BigNumber("1");
-        let s = x.toFixed(d);
-        return s.length;
+    base() {
+        let x = new BigNumber(1).dividedBy(3);
+        return "" + x.toString().length;
     }
 
-    // toPrecision is NOT wrapped at all in environment.js
-    pr(d) {
-        let x = new BigNumber("1");
-        let s = x.toPrecision(d);
-        return s.length;
+    dp(n) {
+        BigNumber.config({DECIMAL_PLACES: n});
+        let x = new BigNumber(1).dividedBy(3);
+        return "" + x.toString().length;
+    }
+
+    reset() {
+        BigNumber.config({DECIMAL_PLACES: 50});
+        return "reset";
     }
 }
 module.exports = BnProbe;

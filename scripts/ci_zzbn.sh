@@ -1,18 +1,17 @@
 #!/usr/bin/env bash
-# zzstr: V8 String.prototype.repeat allocates BEFORE charging gas; MemUsageCheck only every 10th incr.
+# zzbn: minimal repro — Number.prototype.toLocaleString inside a contract -> V8 Fatal (ICU data missing) -> node dies
 set -u
 export LD_LIBRARY_PATH="$PWD/vm/v8vm/v8/libv8/_linux_amd64"
 ADMIN_KEY="K1AqHEnk8Y4PEeY2UzyQJEUUgFhDK21tUGsoG49Mrqgx8n69iMWR91UdDYeAr6tWotNEtdSeNiiqguJwZNVP4sB"
 PROD_KEY="1rANSfcRzr4HkhbUFZ7L1Zp69JZZHiDDq5v7dNSbbEqeU4jxy3fszV4HGiaLQEyqVpS1dKT9g7zCVRxBVzuiUzB"
-IW=(./bin/iwallet -s 127.0.0.1:30002 --chain_id 1020 --account_dir /tmp/iwS --expiration 90)
-rm -rf /tmp/iwS; mkdir -p /tmp/iwS
-PIDF=/tmp/nodeS.pid
+IW=(./bin/iwallet -s 127.0.0.1:30002 --chain_id 1020 --account_dir /tmp/iwBN --expiration 90)
+rm -rf /tmp/iwBN; mkdir -p /tmp/iwBN
+PIDF=/tmp/nodeBN.pid
 sep() { echo; echo "===== $* ====="; }
 pid() { cat "$PIDF" 2>/dev/null; }
-rss() { awk '/VmRSS/{printf "%.0f MB", $2/1024}' /proc/"$(pid)"/status 2>/dev/null || echo NA; }
-hwm() { awk '/VmHWM/{printf "%.0f MB", $2/1024}' /proc/"$(pid)"/status 2>/dev/null || echo NA; }
+alive() { kill -0 "$(pid)" 2>/dev/null && echo yes || echo no; }
 
-cat > /tmp/str.yml <<YML
+cat > /tmp/bn.yml <<YML
 acc:
   id: producer000
   seckey: "$PROD_KEY"
@@ -22,13 +21,13 @@ vm:
   jspath: vm/v8vm/v8/libjs/
   loglevel: ""
 db:
-  ldbpath: storageS
+  ldbpath: storageBN
 p2p:
   listenaddr: 127.0.0.1:30000
   seednodes: []
   chainid: 1020
   version: 1
-  datapath: p2pS
+  datapath: p2pBN
   inboundConn: 20
   outboundConn: 10
   adminPort: 30005
@@ -44,20 +43,20 @@ debug:
   listenaddr: 127.0.0.1:30003
 log:
   filelog:
-    path: logsS
+    path: logsBN
     level: info
     enable: true
   consolelog:
     level: info
     enable: true
 YML
-rm -rf storageS p2pS logsS; mkdir -p storageS p2pS logsS
-(./bin/iserver -f /tmp/str.yml > nodeS.log 2>&1 & echo $! > "$PIDF")
-for _ in $(seq 1 60); do curl -s -m 2 -X POST 127.0.0.1:30001/getChainInfo -d '{}' | grep -q head_block && break; sleep 2; done
+rm -rf storageBN p2pBN logsBN; mkdir -p storageBN p2pBN logsBN
+(./bin/iserver -f /tmp/bn.yml > nodeBN.log 2>&1 & echo $! > "$PIDF")
+for _ in $(seq 1 60); do
+  curl -s -m 2 -X POST 127.0.0.1:30001/getChainInfo -d '{}' | grep -q head_block && break; sleep 2
+done
 sleep 6
-echo "BOOT RSS: $(rss)  HWM: $(hwm)"
 "${IW[@]}" account import admin "$ADMIN_KEY" 2>&1 | tail -1
-"${IW[@]}" account import producer000 "$PROD_KEY" 2>&1 | tail -1
 "${IW[@]}" sys gas-pledge 200 --account admin 2>&1 | tail -1
 "${IW[@]}" sys ram-buy 200000 --account admin 2>&1 | tail -1
 sleep 3
@@ -69,17 +68,19 @@ CON=$(echo "$OUT" | grep -o 'Contract[1-9A-HJ-NP-Za-km-z]\{20,\}' | tail -1)
 echo "CON=$CON"
 sleep 3
 
-callone() { # fn args gaslimit
+callone() {
   local fn=$1 args=$2 gl=$3
-  local out h rc
-  echo "--- RSS before: $(rss)  HWM: $(hwm)"
-  out=$(timeout 300 "${IW[@]}" call "$CON" "$fn" "$args" --account admin --gas_limit "$gl" 2>&1)
+  local out h t0 t1 ms
+  t0=$(date +%s%N)
+  out=$(timeout 120 "${IW[@]}" call "$CON" "$fn" "$args" --account admin --gas_limit "$gl" 2>&1)
+  t1=$(date +%s%N)
+  ms=$(( (t1 - t0) / 1000000 ))
   h=$(echo "$out" | grep -oE 'The transaction hash is: [A-Za-z0-9]+' | awk '{print $NF}')
-  echo "--- $fn $args gl=$gl hash=$h"
+  echo "--- $fn $args gl=$gl hash=${h:-none} iwallet_wait_ms=$ms"
   echo "$out" | grep -aE "statusCode|message|ERROR|SUCCESS" | head -4
   if [ -n "${h:-}" ]; then
-    sleep 4
-    rc=$(curl -s -m 20 "http://127.0.0.1:30001/getTxReceiptByTxHash/$h")
+    sleep 3
+    rc=$(curl -s -m 30 "http://127.0.0.1:30001/getTxReceiptByTxHash/$h")
     echo "$rc" | python3 -c "
 import sys,json
 try:
@@ -89,24 +90,23 @@ except Exception as e:
     print('parse err', e)
 "
   fi
+  echo "--- alive=$(alive)"
   sleep 2
-  echo "--- alive: $(kill -0 "$(pid)" 2>/dev/null && echo yes || echo no)  RSS $(rss)  HWM $(hwm)"
 }
 
-sep "fx baseline 100"
-callone fx "[100]" 4000000
-sep "fx 1000000 (1M char output)"
-callone fx "[1000000]" 4000000
-sep "fx 100000000 (100M char output)"
-callone fx "[100000000]" 4000000
-sep "pr baseline 100"
-callone pr "[100]" 4000000
-sep "pr 1000000"
-callone pr "[1000000]" 4000000
-sep "pr 100000000"
-callone pr "[100000000]" 4000000
-
-sep "FINAL alive=$(kill -0 "$(pid)" 2>/dev/null && echo yes || echo no) RSS $(rss) HWM $(hwm)"
-tail -25 nodeS.log | cut -c1-200 || true
+sep "base dividedBy 3 (DP default)"
+callone base "[]" 4000000
+sep "dp 1000"
+callone dp "[1000]" 4000000
+sep "dp 10000"
+callone dp "[10000]" 4000000
+sep "dp 100000"
+callone dp "[100000]" 4000000
+sep "dp 1000000"
+callone dp "[1000000]" 4000000
+sep "dp 1000000000"
+callone dp "[1000000000]" 4000000
+sep "FINAL alive=$(alive)"
+tail -25 nodeBN.log | cut -c1-220 || true
 kill "$(pid)" 2>/dev/null || true
 echo "===== ZZBN DONE ====="

@@ -2,9 +2,9 @@ name: zzbn
 on:
   workflow_dispatch:
 jobs:
-  zzstr:
+  zzbn:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -29,4 +29,4 @@ jobs:
           name: zzbn-logs
           path: |
             zzbn.log
-            nodeS.log
+            nodeBN.log
