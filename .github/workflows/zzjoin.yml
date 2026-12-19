@@ -1,0 +1,32 @@
+name: zzjoin
+on:
+  workflow_dispatch:
+jobs:
+  zzstr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 'stable'
+      - name: deps
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq build-essential curl jq
+      - name: build
+        run: |
+          export CGO_ENABLED=1
+          export CGO_CFLAGS="-I$PWD/vm/v8vm/v8/include/_linux_amd64"
+          export CGO_LDFLAGS="-L$PWD/vm/v8vm/v8/libv8/_linux_amd64 -Wl,-rpath,$PWD/vm/v8vm/v8/libv8/_linux_amd64"
+          mkdir -p bin
+          go build -o bin/iserver ./cmd/iserver
+          go build -o bin/iwallet ./cmd/iwallet
+      - name: zzjoin probe
+        run: bash scripts/ci_zzjoin.sh 2>&1 | tee zzjoin.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zzjoin-logs
+          path: |
+            zzjoin.log
+            nodeS.log
