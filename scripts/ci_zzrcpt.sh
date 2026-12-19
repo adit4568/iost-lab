@@ -75,7 +75,7 @@ callone() { # size count
   echo "$out" | grep -aE "statusCode|message|ERROR|SUCCESS" | head -4
   if [ -n "${h:-}" ]; then
     sleep 3
-    local r=$(curl -s -m 15 -X POST 127.0.0.1:30001/getTxReceiptByTxHash -d "{\"hash\":\"$h\"}")
+    local r=$(curl -s -m 15 "http://127.0.0.1:30001/getTxReceiptByTxHash/$h")
     echo "RAW400: ${r:0:400}"
     echo "$r" | python3 -c "
 import sys,json
